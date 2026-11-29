@@ -1,7 +1,7 @@
 context:
   name: root
   tag_name: 6-42-00
-  build_number: 0
+  build_number: 1
   clang_version: 22.1.8
   clang_patches_version: root_64200
   builtin_clang: false
@@ -214,7 +214,7 @@ outputs:
       - files:
           recipe:
             - test.cpp
-            # SHiP: checks the rebuild against the ship channel's pythia8.
+            # SHiP: checks cling's Pythia8 view against the linked pythia8.
             - test_egpythia8.py
         script:
           - export CLING_VERBOSE=1
