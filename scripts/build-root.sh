@@ -48,7 +48,8 @@ for variant in "$@"; do
         fi
     fi
     echo "=== building $name"
-    # The ship channel comes first so the host env takes our pythia8.
+    # With the ship channel listed, --skip-existing=all also skips variants
+    # that are already uploaded.
     rattler-build build \
         --recipe "$recipe" \
         --variant-config "$variant" \

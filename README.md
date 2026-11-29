@@ -17,7 +17,6 @@ explains how to [add a recipe](https://shipsoft.github.io/Documentation/packagin
 |---------|---------------------|
 | aegir | No (SHiP-specific) |
 | aegir-genie | No (SHiP-specific, links GPL GENIE) |
-| evtgen | Temporary (conda-forge's links pythia8 8.312, see below) |
 | fairroot | No (carries patch) |
 | fairship | No (SHiP-specific) |
 | field-service | No (SHiP-specific) |
@@ -32,9 +31,8 @@ explains how to [add a recipe](https://shipsoft.github.io/Documentation/packagin
 | photospp | Yes |
 | phlex | Temporary (conda-forge has no ROOT 6.42, see below) |
 | pythia6 | No (ShipSoft fork) |
-| pythia8 | Temporary (conda-forge is behind, see below) |
 | random123 | Yes (conda-forge feedstock) |
-| root | Temporary (conda-forge's links pythia8 8.312, see below) |
+| root | Temporary (conda-forge has no ROOT 6.42, see below) |
 | rootegpythia6 | No (niche) |
 | shannon | No (SHiP-specific) |
 | ship-ci-metrics | No (SHiP-specific) |
@@ -76,26 +74,16 @@ conda-forge catches up.
   channel priority this hides conda-forge's phlex on both platforms, so an
   environment still on ROOT 6.40 can no longer solve a phlex. Drop it once
   conda-forge has phlex built against ROOT 6.42.
-- **pythia8 8.318**: conda-forge has 8.312, and SHiP productions see physics
-  differences from 8.316 onward. The 8.316 bump is
-  [pythia8-feedstock#74](https://github.com/conda-forge/pythia8-feedstock/pull/74).
-  Changes from the feedstock: hepmc3 capped below 3.3.1 so it can share an
-  environment with conda-forge `photos`/`evtgen`, plus the `fastjet-cxx-devel`
-  dependency from #74. `run_exports` is the feedstock's
-  (`>=8.318,<8.400.0a0`).
-- **evtgen 2.2.3**: the same version as conda-forge, rebuilt against our
-  pythia8. conda-forge's build links 8.312 and accepts any 8.3 release at
-  runtime, but Pythia doesn't keep ABI between releases. linux-64 only, like
-  the rest of the FairShip stack.
 - **root 6.42.00** (`recipes-manual/root`, linux-64 and linux-aarch64; 6.40.04
   also on the channel): root-feedstock's recipe at `fedfe95`, moved to 6.42.00
-  ahead of conda-forge and built against our pythia8. conda-forge's
-  `root_base` links 8.312, and its `EGPythia8` C++ module embeds the 8.312
-  headers. With our 8.318 in the environment, `libEGPythia8` fails to load
-  (missing `Pythia8::HadronLevel::moreDecays`). Worse, cling takes the Pythia8
-  declarations from that module, so PyROOT reads Pythia8 members at 8.312
+  ahead of conda-forge and built against conda-forge's pythia8 8.318. The
+  `EGPythia8` C++ module embeds the Pythia 8 headers ROOT was built with, so
+  each build only works with that pythia8 release. Against 8.318, an 8.312
+  build's `libEGPythia8` fails to load (missing
+  `Pythia8::HadronLevel::moreDecays`), and cling, which takes the Pythia8
+  declarations from the module, makes PyROOT read Pythia8 members at the old
   offsets: `particleData.m0(211)` returns 0.0. `variants/` holds the
-  feedstock's `.ci_support` files with `pythia8` changed (and the smithy-only
+  feedstock's `.ci_support` files with `pythia8` set to 8.318 (and the smithy-only
   `channel_sources`/`channel_targets` dropped, which clash with `--channel`); the recipe
   adds `test_egpythia8.py`, which checks that cling's Pythia8 view matches
   the library. The build is too big for GitHub runners. Run `pixi run
@@ -107,19 +95,11 @@ conda-forge catches up.
   `NO_TEST=1`. The recipe isn't under `recipes/`, so `build-all` and CI skip
   it.
 
-  6.42 moves cling to LLVM 22, and conda-forge has no `clangdev` with ROOT's
-  patches for it yet (`root_64200`, in draft
-  [clangdev-feedstock#517](https://github.com/conda-forge/clangdev-feedstock/pull/517)).
-  Build that PR's `linux_64_variantroot_64200` and, cross-compiled,
-  `linux_aarch64_variantroot_64200` into a local channel and pass it as
-  `EXTRA_CHANNEL=file://...`. The PR (at `eb62367`) needs one fix first: its
-  `build.sh` lost the 20.x branch's `root*`-variant sed that sets
-  `LLVM_LINK_LLVM_DYLIB no` in `LLVMConfig.cmake` before clang is configured.
-  Without it the static clang targets link the LLVM dylib, so rootcling links
-  LLVM twice and aborts with "Option 'W' registered more than once". Only the
-  build needs clangdev: `root_base` links clang statically and depends on
-  conda-forge's unpatched `libllvm22` at runtime. Don't upload the clangdev
-  builds. On the ship channel they would hide every conda-forge clangdev.
+  6.42 moves cling to LLVM 22. The build takes conda-forge's `clangdev`
+  22.1.8 `root_64200` builds, which carry ROOT's patches
+  ([clangdev-feedstock#517](https://github.com/conda-forge/clangdev-feedstock/pull/517)).
+  Only the build needs clangdev: `root_base` links clang statically and
+  depends on conda-forge's unpatched `libllvm22` at runtime.
 
   Of the feedstock's patches, 0005, 0006, 0014, 0015 and 0017 are upstream in
   6.42 and have been dropped; 0003, 0004, 0007 and 0011 have been rebased.
@@ -146,35 +126,24 @@ conda-forge catches up.
   `root_cxx_standard` marker: it is identical to conda-forge's and would
   shadow it on every platform. That also means a ROOT upgrade
   (`variant-drift` PR) needs this rebuilt at the new version first.
-  osx-arm64 still uses conda-forge's ROOT, whose PyROOT Pythia8 view is wrong
-  there too.
+  osx-arm64 uses conda-forge's ROOT.
 
-The ship channel comes first and solves use strict channel priority, so while
-our pythia8 is on the channel, no solve sees conda-forge's. Once conda-forge
-ships pythia8 8.318 (and evtgen built against it):
+Pythia doesn't keep ABI between releases. conda-forge's pythia8 pins its
+run_export to the release (`>=8.318,<8.319.0a0`), and every package here that
+links pythia8 is built against conda-forge's, so it keeps 8.318 at runtime.
+When conda-forge moves to a new release, rebuild ROOT by hand (`pixi run
+build-root`) first, then bump `build.number` in every recipe with `pythia8`
+in `host:`.
 
-1. Delete `recipes/pythia8` and `recipes/evtgen` and their table rows.
-2. Delete the ship-channel pythia8 and evtgen builds with the prefix.dev
-   delete API. A UI yank isn't enough: the builds stay in the repodata and
-   keep shadowing conda-forge.
-3. Refresh the downstream lockfiles (FairShip, aegir) straight away. Until
-   then they point at the deleted builds and fail to install; refreshing
-   before the delete doesn't help, because strict priority still picks the
-   ship-channel builds while they exist.
-
-It has to be 8.318 itself. Our ROOT builds stay on the channel (see below)
-and link 8.318, and Pythia doesn't keep ABI between releases, yet the
-`pythia8 >=8.318,<8.400.0a0` run_export would accept any later 8.3. If
-conda-forge has moved past 8.318 by then, rebuild ROOT, and anything else
-here that links pythia8, against its version first, and tighten the pin.
-
-ROOT has to wait until conda-forge ships 6.42 as well, with its 6.40.04 and
-6.42 builds linking that pythia8. phlex, shipdatamodel, field-service and
+The ship channel comes first and solves use strict channel priority. ROOT
+has to wait until conda-forge ships 6.42, with its 6.40.04 and 6.42 builds
+linking the same pythia8 as ours. phlex, shipdatamodel, field-service and
 shannon need 6.42, which only the ship channel has today, and while any of
 our `root_base` builds is on the channel, strict priority hides all of
 conda-forge's. So the 6.40.04 and 6.42.00 builds go together: delete
 `recipes-manual/root` and its table row, delete the ship-channel root_base
-and root builds the same way, then refresh the lockfiles. Consumers need no
+and root builds with the prefix.dev delete API (a UI yank leaves them in
+the repodata), then refresh the lockfiles. Consumers need no
 rebuild, since their `root_base` pins accept conda-forge's 6.40.04 and
 6.42.00.
 
@@ -215,12 +184,12 @@ consumers' main-deps jobs solve with the new builds.
 Everything is built for linux-64. The Amaru stack is also built for
 linux-aarch64: aegir, aegir-genie, shannon, trout, shipdatamodel,
 shipgeometry, shipgeometryservice, field-service, mp-units, and the GENIE
-chain (genie, pythia6, pythia8, rootegpythia6). osx-arm64 is planned. `build.yml` runs
+chain (genie, pythia6, rootegpythia6). osx-arm64 is planned. `build.yml` runs
 one native job per platform (`platforms` in the shared rattler-build
 workflow), `nightly-main.yml` does the same for each library, and the aegir
 dev builds run on both runners.
 
-The FairShip stack (fairship, fairroot, evtgen, geant3, genfit, photospp)
+The FairShip stack (fairship, fairroot, geant3, genfit, photospp)
 and npdb-client stay linux-64 only. Their recipes skip every other platform
 with `target_platform != "linux-64"`, so a `--recipe-dir` build on an arm64
 runner leaves them out. noarch recipes need no skip. Each CI job builds the
