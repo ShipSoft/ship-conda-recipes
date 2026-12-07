@@ -10,7 +10,7 @@ source:
   sha256: e878d1d3a955cc8f42f43e7cb0d8f9d405c0f5004b676f7b44c79181c98cbdc0
 
 build:
-  number: 7
+  number: 8
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"
