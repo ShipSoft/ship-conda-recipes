@@ -6,6 +6,11 @@ Built with [rattler-build](https://prefix-dev.github.io/rattler-build/) and host
 on [prefix.dev/ship-experiment/stable](https://prefix.dev/channels/@ship-experiment/stable).
 The old `prefix.dev/ship` channel no longer receives uploads.
 
+The [packaging guide](https://shipsoft.github.io/Documentation/packaging/) in the SHiP software documentation
+explains how to [add a recipe](https://shipsoft.github.io/Documentation/packaging/add-a-recipe/),
+[bump a version](https://shipsoft.github.io/Documentation/packaging/bump-a-version/) and how the
+[CI workflows and secrets](https://shipsoft.github.io/Documentation/packaging/ci-and-secrets/) fit together.
+
 ## Packages
 
 | Package | Upstream candidate? |
