@@ -16,7 +16,7 @@ source:
     - evtgen3-pythia-plugin.patch
 
 build:
-  number: 8
+  number: 9
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"

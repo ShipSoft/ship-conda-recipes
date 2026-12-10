@@ -17,7 +17,7 @@ source:
     target_directory: covfie_src
 
 build:
-  number: 3
+  number: 4
 
 outputs:
   - staging:
