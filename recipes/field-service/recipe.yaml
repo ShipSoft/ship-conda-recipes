@@ -20,6 +20,9 @@ source:
 
 build:
   number: 4
+  skip:
+    # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
+    - osx
 
 outputs:
   - staging:

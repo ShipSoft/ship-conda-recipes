@@ -19,9 +19,10 @@ source:
 build:
   number: 12
   skip:
-    # The cxx20 variant serves the linux-64-only FairShip stack; on macOS
-    # everything that links ROOT (phlex, aegir, Shannon, Trout) is cxx23.
+    # The cxx20 variant serves the linux-64-only FairShip stack, and
+    # conda-forge doesn't build ROOT 6.42 for osx-arm64 yet.
     - osx and root_cxx_standard == "20"
+    - osx and root_base == "6.42.00"
   string: ${{ genie_hadronization }}_${{ hash }}_${{ build_number }}
   # pythia8 is the default variant the solver picks for a bare `genie`
   # dependency: down-prioritize pythia6. FairShip's shipgen/genie_config
