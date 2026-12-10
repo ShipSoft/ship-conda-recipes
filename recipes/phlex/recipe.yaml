@@ -17,10 +17,10 @@ build:
   number: 1
   skip:
     # phlex needs GCC 15 / libc++ 21 (std::vector(from_range, ...),
-    # std::jthread), which global pinning provides. On macOS, only
-    # Apple silicon is built.
+    # std::jthread), which global pinning provides.
     - win
-    - osx and x86_64
+    # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
+    - osx
     - match(root_cxx_standard, "<23")
     # the python/numba plugin requires find_package(Python 3.12 ...)
     - match(python, "<3.12")
