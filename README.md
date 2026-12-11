@@ -43,6 +43,62 @@ explains how to [add a recipe](https://shipsoft.github.io/Documentation/packagin
 | shipgeometryservice | No (SHiP-specific) |
 | trout | No (SHiP-specific) |
 
+### Dependency graph
+
+Arrows point from a package to what it builds against. Dashed nodes come from
+conda-forge (ROOT is currently overridden here, see
+[Temporary overrides](#temporary-overrides-of-conda-forge)). An arrow is left
+out when another path already implies it: trout links ROOT directly, for
+example, but reaches it through shipdatamodel too. ganga, ship-ci-metrics and
+npdb-client don't depend on anything here and aren't shown.
+
+```mermaid
+flowchart TD
+    aegir-genie --> aegir
+    aegir-genie --> genie
+    aegir --> field-service
+    aegir --> phlex
+    aegir --> ship-random
+    aegir --> shipgeometryservice
+    trout --> field-service
+    trout --> phlex
+    trout --> ship-random
+    trout --> shipgeometryservice
+    shannon --> phlex
+    shannon --> ship-random
+    shannon --> shipdatamodel
+    ship-field-maps --> field-service
+    field-service --> ACTS
+    field-service --> Geant4
+    field-service --> shipdatamodel
+    shipgeometryservice --> Geant4
+    shipgeometryservice --> shipgeometry
+    shipgeometry --> GeoModel
+    shipgeometry --> mp-units
+    shipdatamodel --> mp-units
+    shipdatamodel --> ROOT
+    ship-random --> random123
+    phlex --> ROOT
+    fairship --> ACTS
+    fairship --> fairroot
+    fairship --> genfit
+    fairship --> genie
+    fairroot --> geant3
+    fairroot --> Geant4
+    fairroot --> pythia6
+    genie-splines-ship --> genie
+    genie --> genie-data
+    genie --> rootegpythia6
+    rootegpythia6 --> pythia6
+    rootegpythia6 --> ROOT
+    geant3 --> ROOT
+    genfit --> ROOT
+    photospp --> ROOT
+
+    classDef external fill:#eee,stroke:#888,stroke-dasharray:4 2,color:#333
+    class ROOT,Geant4,GeoModel,ACTS external
+```
+
 ### Upstreamed to conda-forge
 
 Previously packaged here, now consumed directly from conda-forge:
