@@ -8,12 +8,6 @@ package:
 source:
   url: https://github.com/ShipSoft/FairShip/archive/refs/tags/${{ version }}.tar.gz
   sha256: e878d1d3a955cc8f42f43e7cb0d8f9d405c0f5004b676f7b44c79181c98cbdc0
-  patches:
-    # Pythia 8.318's Pythia8Plugins/EvtGen.h only builds against EvtGen 2;
-    # conda-forge's evtgen is 3.1. Carries a patched copy of the header for
-    # FixedTargetGenerator, the same change as the fix on FairShip. Drop it at
-    # the first FairShip release that has it.
-    - evtgen3-pythia-plugin.patch
 
 build:
   number: 9
