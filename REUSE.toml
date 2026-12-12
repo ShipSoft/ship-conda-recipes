@@ -20,9 +20,3 @@ path = "recipes-manual/root/**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "conda-forge contributors"
 SPDX-License-Identifier = "BSD-3-Clause"
-
-[[annotations]]
-path = "recipes/fairship/evtgen3-pythia-plugin.patch"
-precedence = "aggregate"
-SPDX-FileCopyrightText = "2026 Torbjorn Sjostrand"
-SPDX-License-Identifier = "GPL-2.0-or-later"
