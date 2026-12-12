@@ -53,10 +53,10 @@ jobs:
           set -euo pipefail
           libs='[
             {"recipe": "ship-random", "repo": "ship-random", "noarch": true},
-            {"recipe": "shipdatamodel", "repo": "data-model"},
+            {"recipe": "shipdatamodel", "repo": "data-model", "no_osx": true},
             {"recipe": "shipgeometry", "repo": "Geometry"},
             {"recipe": "shipgeometryservice", "repo": "geometry_service"},
-            {"recipe": "field-service", "repo": "field_service"}
+            {"recipe": "field-service", "repo": "field_service", "no_osx": true}
           ]'
           libs=$(jq -c --arg only "$ONLY" \
             'map(select($only == "" or .recipe == $only))' <<< "$libs")
@@ -65,13 +65,17 @@ jobs:
             exit 1
           fi
           # One job per library and platform. noarch libraries build once, on
-          # linux-64.
+          # linux-64. no_osx libraries need ROOT 6.42, which conda-forge
+          # doesn't build for osx-arm64 yet (their recipes skip osx too).
           platforms='[
             {"subdir": "linux-64", "runner": "ubuntu-latest"},
-            {"subdir": "linux-aarch64", "runner": "ubuntu-24.04-arm"}
+            {"subdir": "linux-aarch64", "runner": "ubuntu-24.04-arm"},
+            {"subdir": "osx-arm64", "runner": "macos-15"}
           ]'
           jobs=$(jq -c --argjson p "$platforms" \
-            '[.[] as $l | $p[] | select(($l.noarch | not) or .subdir == "linux-64")
+            '[.[] as $l | $p[]
+              | select(($l.noarch | not) or .subdir == "linux-64")
+              | select(($l.no_osx | not) or (.subdir | startswith("osx") | not))
               | {lib: $l, platform: .}]' <<< "$libs")
           echo "jobs=$jobs" >> "$GITHUB_OUTPUT"
 

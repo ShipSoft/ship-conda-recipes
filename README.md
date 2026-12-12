@@ -186,7 +186,7 @@ conda-forge catches up.
   `root_cxx_standard` marker: it is identical to conda-forge's and would
   shadow it on every platform. That also means a ROOT upgrade
   (`variant-drift` PR) needs this rebuilt at the new version first.
-  osx-arm64 uses conda-forge's ROOT.
+  osx-arm64 uses conda-forge's ROOT, which there stops at 6.40.04.
 
 Pythia doesn't keep ABI between releases. conda-forge's pythia8 pins its
 run_export to the release (`>=8.318,<8.319.0a0`), and every package here that
@@ -244,10 +244,15 @@ consumers' main-deps jobs solve with the new builds.
 Everything is built for linux-64. The Amaru stack is also built for
 linux-aarch64: aegir, aegir-genie, shannon, trout, shipdatamodel,
 shipgeometry, shipgeometryservice, field-service, mp-units, and the GENIE
-chain (genie, pythia6, rootegpythia6). osx-arm64 is planned. `build.yml` runs
-one native job per platform (`platforms` in the shared rattler-build
+chain (genie, pythia6, rootegpythia6). osx-arm64 gets the part of the stack
+that doesn't need ROOT 6.42: shipgeometry, shipgeometryservice, mp-units,
+ship-random and the GENIE chain on ROOT 6.40.04. conda-forge doesn't build
+ROOT 6.42 for osx-arm64 yet, so aegir, aegir-genie, shannon, trout, phlex,
+shipdatamodel and field-service skip osx for now, as do the 6.42.00 variants
+of genie and rootegpythia6. Drop those skips once conda-forge has ROOT 6.42
+there. `build.yml` runs one native job per platform (`platforms` in the shared rattler-build
 workflow), `nightly-main.yml` does the same for each library, and the aegir
-dev builds run on both runners.
+dev builds run on the Linux runners.
 
 The FairShip stack (fairship, fairroot, geant3, genfit, photospp)
 and npdb-client stay linux-64 only. Their recipes skip every other platform
@@ -258,7 +263,26 @@ noarch packages it needs, and only the linux-64 job uploads them.
 Recipes request the sysroot as `if: linux` / `then: sysroot_${{ target_platform
 }} 2.17.*` instead of `${{ stdlib('c') }}`. `stdlib('c')` would add
 `c_stdlib` and `c_stdlib_version` to the hash of every compiled package and
-force a rebuild of the whole channel on linux-64.
+force a rebuild of the whole channel on linux-64. On macOS the same entry
+falls through to `else: ${{ stdlib('c') }}`, which only renders there.
+
+macOS needs two settings, both in `global-variants.yaml` behind `if: osx`:
+
+- clang 20 instead of conda-forge's default 21. conda-forge's `root_base` on
+  macOS requires `libcxx-devel 20.*`, the headers of the clang cling was built
+  with, so any environment that has ROOT and a compiler gets clang 20.
+  root-feedstock and phlex-feedstock build with it for the same reason.
+- deployment target 13.3 (`c_stdlib_version`). `std::format` of floating-point
+  values needs `std::to_chars`, which libc++ only provides from macOS 13.3.
+
+genie and rootegpythia6 also skip their cxx20 variant on macOS: it only
+serves the linux-64 FairShip stack, and the Amaru packages that link ROOT
+are cxx23.
+
+Library tests use a `shlib_ext` context variable (`dylib` on macOS, `so`
+elsewhere) for ordinary shared libraries. CMake `MODULE` libraries, such as
+the phlex plugins, keep the `.so` suffix on macOS, so their tests don't need
+it.
 
 ### ROOT C++ standard variants (`root_cxx_standard` / `root_base`)
 
