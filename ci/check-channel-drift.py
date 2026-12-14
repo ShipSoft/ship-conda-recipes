@@ -479,14 +479,30 @@ def detect_shadowed(
             continue
         if not files:  # not on conda-forge (e.g. acts-ship)
             continue
+        picks, hits = {}, []
         for subdir, view in sorted(views.items()):
             ours = view.get(name)
+            if not ours:
+                continue
+            picks[subdir] = ours[0]
             theirs = [f for f in files if f["subdir"] in (subdir, "noarch")]
-            if not ours or not theirs:
+            if not theirs:
                 continue
             best = max(theirs, key=functools.cmp_to_key(_rank_cmp))
             if _rank_cmp(best, ours[0]) > 0:
-                rows.append((name, subdir, ours[0], best))
+                hits.append((subdir, ours[0], best))
+        shadowed_on = {subdir for subdir, _, _ in hits}
+        for subdir, rec, best in hits:
+            # A noarch build is one file in every view. If conda-forge only
+            # replaces it on some platforms, deleting it would also take it
+            # away from the others, so record where it is still the pick.
+            keep_on = sorted(
+                s for s, pick in picks.items()
+                if pick is rec and s not in shadowed_on
+            )
+            if keep_on:
+                rec = {**rec, "keep_on": keep_on}
+            rows.append((name, subdir, rec, best))
     return rows, failed
 
 
@@ -619,13 +635,17 @@ def render(
             "subdir it is stored in with `DELETE /api/v1/delete/"
             "ship-experiment/stable/<subdir>/<file>`. When we yanked builds in "
             "the prefix.dev web UI, they stayed in `repodata.json` and the "
-            "solver kept picking them.",
+            "solver kept picking them. A build marked *keep* is a noarch build "
+            "that conda-forge doesn't replace on every platform; deleting it "
+            "would remove the package from the platforms listed, so don't.",
             "",
             "| Package | Solver platform | Ship build (stored in) | conda-forge build |",
             "|---------|-----------------|------------------------|-------------------|",
         ]
         for name, platform, ours, theirs in shadowed:
             stored = ours.get("subdir", platform)
+            if ours.get("keep_on"):
+                stored += "; *keep*: still needed on " + ", ".join(ours["keep_on"])
             lines.append(
                 f"| {name} | {platform} | {ours['version']} `{ours.get('build', '')}` "
                 f"({stored}) | {theirs['version']} `{theirs['build']}` |"

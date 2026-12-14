@@ -318,6 +318,28 @@ class ShadowTest(unittest.TestCase):
         )
         self.assertEqual(sorted(r[1] for r in rows), ["linux-64", "linux-aarch64"])
 
+    def test_noarch_build_replaced_on_one_platform_is_kept(self):
+        # Our noarch build is the pick on every platform, but conda-forge
+        # only has a newer build for osx-arm64: deleting ours from noarch
+        # would leave Linux without the package.
+        rec = {**ship_rec("foo", "1.0", 0), "subdir": "noarch"}
+        rows, _ = self.shadowed(
+            {"linux-64": {"foo": [rec]}, "osx-arm64": {"foo": [rec]}},
+            {"foo": [cf_file("foo", "2.0", 0, "osx-arm64")]},
+        )
+        self.assertEqual([(r[1], r[2].get("keep_on")) for r in rows],
+                         [("osx-arm64", ["linux-64"])])
+        report = drift.render([], [], {}, shadowed=rows)
+        self.assertIn("(noarch; *keep*: still needed on linux-64)", report)
+
+    def test_noarch_build_replaced_everywhere_is_not_kept(self):
+        rec = {**ship_rec("foo", "1.0", 0), "subdir": "noarch"}
+        rows, _ = self.shadowed(
+            {"linux-64": {"foo": [rec]}, "osx-arm64": {"foo": [rec]}},
+            {"foo": [cf_file("foo", "2.0", 0, "noarch")]},
+        )
+        self.assertEqual([r[2].get("keep_on") for r in rows], [None, None])
+
     def test_package_missing_from_conda_forge_is_skipped(self):
         rows, failed = self.shadowed(
             {"linux-64": {"acts-ship": [ship_rec("acts-ship", "1.0", 0)]}},
