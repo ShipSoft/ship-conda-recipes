@@ -249,10 +249,12 @@ that doesn't need ROOT 6.42: shipgeometry, shipgeometryservice, mp-units,
 ship-random and the GENIE chain on ROOT 6.40.04. conda-forge doesn't build
 ROOT 6.42 for osx-arm64 yet, so aegir, aegir-genie, shannon, trout, phlex,
 shipdatamodel and field-service skip osx for now, as do the 6.42.00 variants
-of genie and rootegpythia6. Drop those skips once conda-forge has ROOT 6.42
-there. `build.yml` runs one native job per platform (`platforms` in the shared rattler-build
-workflow), `nightly-main.yml` does the same for each library, and the aegir
-dev builds run on the Linux runners.
+of genie and rootegpythia6. `nightly-main.yml` marks shipdatamodel and
+field-service `no_osx` for the same reason. Drop the skips and the `no_osx`
+flags once conda-forge has ROOT 6.42 there. `build.yml` runs one native job
+per platform (`platforms` in the shared rattler-build workflow),
+`nightly-main.yml` does the same for each library, and the aegir dev builds
+run on the Linux runners.
 
 The FairShip stack (fairship, fairroot, geant3, genfit, photospp)
 and npdb-client stay linux-64 only. Their recipes skip every other platform
