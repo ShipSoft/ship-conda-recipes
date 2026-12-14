@@ -6,7 +6,9 @@ rattler-build builds a given commit of the ShipSoft repository instead of the
 release tarball:
 
 * the source entry pointing at github.com/ShipSoft/<repo> becomes a git
-  source at that commit; other sources (e.g. vendored tarballs) are kept;
+  source at that commit, without its patches: those backport upstream fixes
+  to the release, and main already has them (a patch that is already applied
+  may also no longer apply). Other sources (e.g. vendored tarballs) are kept;
 * build.number becomes the commit count on main, so newer commits always
   sort higher;
 * build.string becomes main_<sha7>_<hash>, so the commit is visible in
@@ -41,7 +43,11 @@ def rewrite_sources(recipe, repo, sha):
             f"expected exactly one source from ShipSoft/{repo}, found {len(hits)}"
         )
     entry = hits[0]
-    keep = {k: v for k, v in entry.items() if k not in ("url", "sha256", "md5")}
+    keep = {
+        k: v
+        for k, v in entry.items()
+        if k not in ("url", "sha256", "md5", "patches")
+    }
     entry.clear()
     entry["git"] = f"https://github.com/ShipSoft/{repo}.git"
     entry["rev"] = sha
