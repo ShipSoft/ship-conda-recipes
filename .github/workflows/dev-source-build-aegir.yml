@@ -104,6 +104,21 @@ jobs:
           # Fail if the line moved upstream rather than silently mixing a
           # channel binary back into the source build.
           grep -qxF "$dep" geometry_service/pixi.toml
+      - name: Keep the sibling geometry on libsqlite 3.54 (stop-gap)
+        # The ../geometry source build takes the newest libsqlite (3.55.0) and
+        # exports libsqlite >=3.55 to the dev environment. 3.55.0 only comes
+        # with icu 79 or without icu, and conda-forge has no icu 79 libgd for
+        # linux-64 yet (graphviz, which root_base needs, depends on it), so
+        # the dev environment doesn't solve. Drop this step once libgd 2.3.3
+        # build 14 is on conda-forge for linux-64
+        # (conda-forge/libgd-feedstock#62).
+        run: |
+          pin='libsqlite = "3.54.*"'
+          sed -i "/^\[package\.host-dependencies\]/,/^\[/ s|^sqlite = .*|&\n$pin|" \
+            geometry/pixi.toml
+          grep -A6 '^\[package\.host-dependencies\]' geometry/pixi.toml
+          # Fail if the sqlite line moved upstream and the pin went nowhere.
+          grep -qxF "$pin" geometry/pixi.toml
       - name: Set up pixi (pinned — preview-feature tripwire)
         uses: prefix-dev/setup-pixi@v0.11.3
         with:
