@@ -63,8 +63,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from rattler import Version
-from recipe_parsing import read_variants, recipe_names
+from rattler import MatchSpec, Version, VersionSpec
+from recipe_parsing import read_global_pinned_keys, read_variants, recipe_names
 
 SHIP_REPODATA = "https://prefix.dev/ship-experiment/stable/{subdir}/repodata.json"
 CONDA_FORGE_CHANNELDATA = "https://conda.anaconda.org/conda-forge/channeldata.json"
@@ -78,24 +78,28 @@ SUBDIRS = ("linux-64", "linux-aarch64", "osx-arm64", "noarch")
 # failed fetch. Each subdir stays here until its first upload lands.
 OPTIONAL_SUBDIRS = frozenset({"linux-aarch64", "osx-arm64"})
 RECIPES_DIR = Path("recipes")
+GLOBAL_VARIANTS = Path("global-variants.yaml")
 
 # (package, dependency) pairs to ignore, for deliberate pins that lag
 # conda-forge on purpose. Keep this small and documented.
 IGNORE: set[tuple[str, str]] = set()
 
-# Dependency names to skip for ALL packages: ABI-marker packages that are
-# exact-pinned transitively (not "kept current"), so conda-forge publishing a
-# newer marker does NOT mean a rebuild helps. eigen-abi is pinned by
-# geomodel-core's baked eigen run_export (conda-forge geomodel-core is still on
-# eigen-abi 5.0.1.80 while conda-forge ships 5.0.1.100); it only advances when
-# conda-forge rebuilds geomodel-core against the newer eigen-abi — never on a
-# SHiP rebuild — so flagging it here is pure noise.
-IGNORE_DEPS: set[str] = {"eigen-abi"}
+# Dependency names to skip for ALL packages: ABI/variant-selector markers that
+# are exact-pinned rather than "kept current", so conda-forge publishing a
+# higher value does NOT mean a rebuild advances them:
+# - eigen-abi: pinned by geomodel-core's baked eigen run_export (conda-forge
+#   geomodel-core is still on eigen-abi 5.0.1.80 while conda-forge ships
+#   5.0.1.100); it only advances when conda-forge rebuilds geomodel-core.
+# - root_cxx_standard: C++ standard selector marker (20 vs 23); a cxx20 build
+#   intentionally pins ==20 even though 23 exists on conda-forge.
+IGNORE_DEPS: set[str] = {"eigen-abi", "root_cxx_standard"}
 
-# Variant keys whose pin names the -devel package while the published build
-# depends on the runtime library that its run_exports adds. Maps key -> the
-# dependency name to treat as held by that pin.
-VARIANT_RUN_NAMES: dict[str, str] = {"libboost-devel": "libboost"}
+# Variant keys whose pin names a -devel or selector package while the published
+# build depends on one or more runtime package names added by run_exports.
+VARIANT_RUN_NAMES: dict[str, tuple[str, ...]] = {
+    "libboost-devel": ("libboost-devel", "libboost"),
+    "python": ("python", "python_abi"),
+}
 
 # Variant keys that follow conda-forge's global pinning and migrations rather
 # than the newest release, so a newer conda-forge build is not variant drift.
@@ -136,6 +140,44 @@ def upper_bound(constraint: str):
 def exceeds(latest: str, op: str, bound: str) -> bool:
     c = vcmp(latest, bound)
     return c >= 0 if op == "<" else c > 0
+
+
+def _base_version(spec: str) -> str:
+    """Strip leading operators and trailing wildcards from a version spec."""
+    first = spec.split(",")[0].strip()
+    first = re.sub(r"^[=~!<>]+", "", first).strip()
+    return re.sub(r"(?:\.\*)+$", "", first).rstrip("*.")
+
+
+def stale_constraint(constraint: str, latest: str) -> bool:
+    """Return True if ``constraint`` has an upper bound that ``latest`` passed.
+
+    Handles explicit ``<`` / ``<=`` bounds as well as implicit upper bounds
+    from exact (``==1.2.3``), wildcard (``1.2.*``), or compatible-release
+    (``~=1.2.3``) specs, while ignoring lower-bound-only specs (``>=1.0``).
+    """
+    if not constraint or constraint == "*":
+        return False
+    if "|" in constraint:
+        return all(stale_constraint(alt.strip(), latest) for alt in constraint.split("|"))
+    ub = upper_bound(constraint)
+    if ub:
+        op, bound = ub
+        return exceeds(latest, op, bound)
+    try:
+        vs = VersionSpec(constraint)
+        v_latest = Version(latest)
+    except Exception:  # noqa: BLE001 - unparseable repodata spec
+        return False
+    if vs.matches(v_latest) or vs.matches(Version("999999999")):
+        return False
+    base = _base_version(constraint)
+    if not base:
+        return False
+    try:
+        return vcmp(latest, base) > 0
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # --- data fetching ----------------------------------------------------------
@@ -303,22 +345,41 @@ def drop_retired(
 
 
 @functools.lru_cache(maxsize=None)
+def _global_pinned_deps(path: Path, mtime_ns: int) -> frozenset[str]:
+    del mtime_ns  # cache-bust key only
+    return frozenset(
+        dep
+        for key in read_global_pinned_keys(path)
+        for dep in VARIANT_RUN_NAMES.get(key, (key,))
+    )
+
+
+def global_pinned_deps() -> frozenset[str]:
+    """Dependency names pinned globally in ``global-variants.yaml``."""
+    if not GLOBAL_VARIANTS.is_file():
+        return frozenset()
+    return _global_pinned_deps(GLOBAL_VARIANTS, GLOBAL_VARIANTS.stat().st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=None)
 def variant_pinned_deps(recipe: Path) -> frozenset[str]:
-    """Dependency names this recipe pins in its own variants.yaml.
+    """Dependency names this recipe pins in its own variants.yaml or globally.
 
     conda-forge moving past such a pin does not make the published build
     stale in a way a rebuild fixes: the rebuild reproduces the same pin. A
     key with several values is a build matrix, not a pin, so it is left out:
     a matrix over a real dependency (e.g. ``python``) must still flag drift.
     """
+    pinned = set(global_pinned_deps())
     variants = recipe.parent / "variants.yaml"
-    if not variants.is_file():
-        return frozenset()
-    return frozenset(
-        VARIANT_RUN_NAMES.get(key, key)
-        for key, vals in read_variants(variants).items()
-        if len(vals) == 1
-    )
+    if variants.is_file():
+        pinned.update(
+            dep
+            for key, vals in read_variants(variants).items()
+            if len(vals) == 1
+            for dep in VARIANT_RUN_NAMES.get(key, (key,))
+        )
+    return frozenset(pinned)
 
 
 def variant_pins() -> tuple[dict[str, tuple[str, list[Path]]], dict[str, dict[str, list[Path]]]]:
@@ -406,10 +467,11 @@ def bump_build_number(recipe: Path) -> int | None:
             if body and not body.startswith((" ", "\t")):
                 in_build = False  # left the build block
                 continue
-            m = re.match(r"^(\s*)number:\s*(\d+)\s*$", body)
+            m = re.match(r"^(\s*)number:\s*(\d+)(\s*#.*)?\s*$", body)
             if m:
                 new = int(m.group(2)) + 1
-                lines[i] = f"{m.group(1)}number: {new}\n"
+                comment = m.group(3) or ""
+                lines[i] = f"{m.group(1)}number: {new}{comment}\n"
                 recipe.write_text("".join(lines))
                 return new
     return None
@@ -422,19 +484,20 @@ def detect(ship: dict[str, list[dict]], cf: dict[str, str]) -> list[tuple]:
     for name, variants in sorted(ship.items()):
         for rec in variants:
             for dep in rec.get("depends", []):
-                tokens = dep.split()
-                dep_name = tokens[0]
+                try:
+                    ms = MatchSpec(dep)
+                    dep_name = ms.name.normalized
+                    constraint = ms.version or ""
+                except Exception:  # noqa: BLE001 - fallback for odd specs
+                    tokens = dep.split()
+                    dep_name = tokens[0]
+                    constraint = tokens[1] if len(tokens) > 1 else ""
                 if dep_name in IGNORE_DEPS or (name, dep_name) in IGNORE:
-                    continue
-                constraint = tokens[1] if len(tokens) > 1 else ""
-                ub = upper_bound(constraint)
-                if not ub:
                     continue
                 latest = cf.get(dep_name)
                 if not latest:  # not a conda-forge package (e.g. another ship pkg)
                     continue
-                op, bound = ub
-                if exceeds(latest, op, bound):
+                if stale_constraint(constraint, latest):
                     rows.append((name, rec, dep_name, constraint, latest))
     return rows
 
@@ -450,12 +513,35 @@ def detect_variant_drift(
         latest = cf.get(key)
         if not latest:  # not a conda-forge package (e.g. genie_hadronization)
             continue
-        # A value with a build selector (``3.14.* *_cp314``) chooses an
-        # interpreter or ABI. It is not a version to advance, and Version()
-        # cannot parse it.
-        if len(value.split()) > 1:
+        try:
+            ms = MatchSpec(f"{key} {value}")
+        except Exception:  # noqa: BLE001 - non-matchspec variant value
             continue
-        if vcmp(latest, value) > 0:
+        # Values carrying a build selector (e.g. ``3.14.* *_cp314``) pick a
+        # target interpreter/ABI rather than a plain version that can be
+        # rewritten to ``latest``.
+        if ms.build is not None:
+            continue
+        ver = ms.version
+        if not ver or ver == "*":
+            continue
+        # Bare variant values act as prefix pins in rattler-build (``"12"``
+        # means ``12.*``), so patch/minor releases within the prefix are not
+        # drift. Inspect the raw value before MatchSpec normalizes bare
+        # versions into ``==<v>``.
+        raw_ver = value.strip().split()[0]
+        spec_str = (
+            raw_ver
+            if ("*" in raw_ver or any(c in raw_ver for c in "<>!=~"))
+            else f"{raw_ver}.*"
+        )
+        try:
+            if VersionSpec(spec_str).matches(Version(latest)):
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        base = _base_version(raw_ver)
+        if base and vcmp(latest, base) > 0:
             rows.append((key, value, latest, recipes))
     return rows
 
@@ -587,12 +673,12 @@ def render(
     if pinned:
         pkgs = sorted({name for name, *_ in pinned})
         lines += [
-            "## Pins held by our own `variants.yaml`",
+            "## Pins held by our own `variants.yaml` / `global-variants.yaml`",
             "",
             f"**{len(pinned)}** pin(s) across **{len(pkgs)}** package(s) are held "
             "at a value this repo chooses, not tracked to conda-forge. A rebuild "
             "reproduces them unchanged, so these do **not** justify a "
-            "`build.number` bump — advance them by bumping the pin in lockstep.",
+            "`build.number` bump — advance them by bumping the pin deliberately.",
             "",
             *_dep_table(pinned),
             "",
@@ -704,15 +790,30 @@ def bump_affected(rows: list[tuple]) -> str:
         out.append("")
     if pinned:
         out.append(
-            "Not bumped — flagged only for pins held by the recipe's own "
-            "`variants.yaml`, which a rebuild reproduces unchanged. Advance "
-            "these by bumping the pin in lockstep instead:"
+            "Not bumped — flagged only for pins held by our own "
+            "`variants.yaml` / `global-variants.yaml`, which a rebuild "
+            "reproduces unchanged. Advance these by bumping the pin "
+            "deliberately instead:"
         )
         out += [
             f"- `{r}` ({', '.join(d)}) — {p}" for p, r, d in pinned
         ]
         out.append("")
     return "\n".join(out)
+
+
+def _match_precision(old: str, latest: str) -> str:
+    """Truncate ``latest`` to ``old``'s component count for numeric prefix pins.
+
+    Keeps major/minor ABI pins (``"12"`` → ``"13"``, ``"1.17"`` → ``"1.18"``)
+    at their original precision instead of narrowing them to an exact patch
+    release, while full versions (``"6.40.2"`` → ``"6.40.04"``) pass through.
+    """
+    if not re.fullmatch(r"\d+(?:\.\d+)*", old):
+        return latest
+    parts = latest.split(".")
+    n = len(old.split("."))
+    return ".".join(parts[:n]) if len(parts) > n else latest
 
 
 def bump_affected_variants(variant_rows: list[tuple]) -> str:
@@ -722,12 +823,13 @@ def bump_affected_variants(variant_rows: list[tuple]) -> str:
         out.append("No variant pins behind conda-forge.")
         return "\n".join(out) + "\n"
     for key, value, latest, recipes in variant_rows:
+        target = _match_precision(value, latest)
         # Stage every rewrite before touching disk: a pin advanced in some
         # recipes but not others is worse than one left alone.
         staged = {}
         for recipe in recipes:
             variants = recipe.parent / "variants.yaml"
-            text = rewrite_variant_pin(variants, key, value, latest)
+            text = rewrite_variant_pin(variants, key, value, target)
             if text is None:
                 break
             staged[variants] = text
@@ -741,7 +843,7 @@ def bump_affected_variants(variant_rows: list[tuple]) -> str:
         for path, text in staged.items():
             path.write_text(text)
         names = ", ".join(sorted(r.parent.name for r in recipes))
-        out.append(f"- `{key}` {value} → {latest} in {len(recipes)} recipe(s): {names}")
+        out.append(f"- `{key}` {value} → {target} in {len(recipes)} recipe(s): {names}")
     out += [
         "",
         "No `build.number` bump accompanies these: changing a variant changes "
