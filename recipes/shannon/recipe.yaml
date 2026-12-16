@@ -21,6 +21,8 @@ build:
     # against ROOT 6.42.
     - osx
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
