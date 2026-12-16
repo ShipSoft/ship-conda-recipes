@@ -14,10 +14,12 @@ source:
     - libcxx-move-only-function.patch
 
 build:
-  number: 6
+  number: 7
   skip:
     - win
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -32,6 +34,7 @@ requirements:
     - geomodel-core
     - geomodel-g4
     - geant4
+    - clhep
     - mp-units
     # GeoModel consumers need both in host — see "Known upstream
     # workarounds" in the README for the remove-when conditions.

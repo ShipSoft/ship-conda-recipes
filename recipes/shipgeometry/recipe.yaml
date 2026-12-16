@@ -15,10 +15,12 @@ source:
     - macos-subsystem-link.patch
 
 build:
-  number: 1
+  number: 2
   skip:
     - win
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -36,8 +38,9 @@ requirements:
     # SHiPGeometryConfig.cmake find_dependency()s it, so consumers need it too
     # and its run_exports carry it to run.
     - mp-units
-    # Logging in the executables only; PRIVATE to them, so build-time only.
+    # Logging in the executables (spdlog headers reference libfmt directly).
     - spdlog
+    - fmt
     # GeoModel consumers need both in host — see "Known upstream
     # workarounds" in the README for the remove-when conditions.
     - eigen-abi-devel

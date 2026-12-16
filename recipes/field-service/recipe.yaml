@@ -22,6 +22,8 @@ build:
     - win
     # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
     - osx
+  # overlinking_behavior: error is omitted here because rattler-build 0.81
+  # falsely flags libc.so.6 and sibling subpackages on staging-inherited outputs.
 
 outputs:
   - staging:

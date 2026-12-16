@@ -13,7 +13,7 @@ rattler-build = ">=0.76"
 # Build every recipe under recipes/. rattler-build resolves cross-recipe
 # dependency order from the requirements: blocks; already-built packages
 # are skipped.
-build-all = "rattler-build build --recipe-dir recipes/ --variant-config global-variants.yaml --skip-existing=all --channel https://prefix.dev/ship-experiment/stable --channel conda-forge"
+build-all = "rattler-build build --recipe-dir recipes/ --variant-config global-variants.yaml --skip-existing=all --error-overlapping-files --channel https://prefix.dev/ship-experiment/stable --channel conda-forge"
 
 # Convenience shortcut for the recipe most actively iterated on. For any
 # other recipe, run: pixi run rattler-build build --recipe recipes/<name>
