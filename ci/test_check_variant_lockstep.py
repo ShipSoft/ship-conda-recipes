@@ -193,25 +193,46 @@ class LockstepTest(unittest.TestCase):
     def test_multi_output_host_blocks_are_pooled(self):
         multi = """
             recipe:
-              name: field-service
+              name: field-service-split
               version: "0.1.0"
             outputs:
-              - package:
-                  name: field-service-core
+              - staging:
+                  name: field-service-build
                 requirements:
                   host:
                     - eigen
-              - package:
-                  name: field-service-tools
-                requirements:
-                  host:
                     - root_base
                     - rootegpythia6
+              - package:
+                  name: field-service-core
         """
         problems = self.check(
             {"rootegpythia6": (PRODUCER, MATRIX_ONLY), "field-service": (multi, PIN_6402)}
         )
         self.assertEqual(len(problems), 1, problems)
+
+    def test_output_names_ignores_recipe_and_staging(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write_recipe(
+                root,
+                "field-service",
+                recipe="""
+                    recipe:
+                      name: field-service-split
+                    outputs:
+                      - staging:
+                          name: field-service-build
+                      - package:
+                          name: field-service-core
+                      - package:
+                          name: field-service-tools
+                """,
+            )
+            self.assertEqual(
+                lockstep.output_names(root / "field-service" / "recipe.yaml"),
+                {"field-service-core", "field-service-tools"},
+            )
 
 
 class ReadVariantsTest(unittest.TestCase):
@@ -235,6 +256,27 @@ class ReadVariantsTest(unittest.TestCase):
                     "root_base": ["6.40.04"],
                     "root_cxx_standard": ["20", "23"],
                     "tag": ["a#b"],
+                },
+            )
+
+    def test_unquoted_scalars_preserve_raw_strings(self):
+        # BaseLoader must not coerce 1.90 -> "1.9", 3.10 -> "3.1", or yes -> "True".
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "variants.yaml"
+            path.write_text(textwrap.dedent("""
+                libboost-devel:
+                  - 1.90
+                python:
+                  - 3.10
+                flag:
+                  - yes
+            """).lstrip())
+            self.assertEqual(
+                lockstep.read_variants(path),
+                {
+                    "libboost-devel": ["1.90"],
+                    "python": ["3.10"],
+                    "flag": ["yes"],
                 },
             )
 
