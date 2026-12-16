@@ -10,7 +10,8 @@ set -euo pipefail
 #   pixi run build-phlex-pr <pr-number|branch|tag|sha>
 
 REPO=Framework-R-D/phlex
-CHANNEL_DIR=../ship-local-channel
+repo_root=$(cd "$(dirname "$0")/.." && pwd)
+CHANNEL_DIR="$repo_root/../ship-local-channel"
 
 if [[ $# -ne 1 ]]; then
     echo "usage: build-phlex-pr <pr-number|branch|tag|sha>" >&2
@@ -47,7 +48,7 @@ echo "Building phlex at $sha (from '$ref')"
 # a diffable twin of the conda-forge feedstock recipe.
 tmpdir=$(mktemp -d)
 trap 'rm -rf "$tmpdir"' EXIT
-cp recipes-dev/phlex/* "$tmpdir/"
+cp -r "$repo_root/recipes-dev/phlex/." "$tmpdir/"
 sed -i "s|^  git_rev: .*|  git_rev: $sha|" "$tmpdir/recipe.yaml"
 grep -qxF "  git_rev: $sha" "$tmpdir/recipe.yaml" || {
     echo "error: could not set git_rev in the phlex dev recipe" >&2
@@ -56,7 +57,9 @@ grep -qxF "  git_rev: $sha" "$tmpdir/recipe.yaml" || {
 
 rattler-build build \
     --recipe "$tmpdir/recipe.yaml" \
+    --variant-config "$repo_root/global-variants.yaml" \
     --output-dir "$CHANNEL_DIR" \
+    --channel https://prefix.dev/ship-experiment/stable \
     --channel conda-forge
 
 cat <<EOF
