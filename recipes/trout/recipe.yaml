@@ -68,19 +68,21 @@ requirements:
     - ${{ pin_subpackage('trout', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libread_digitised_hits.so
-      - test -f $PREFIX/lib/libacts_geometry_provider.so
-      - test -f $PREFIX/lib/libacts_field_provider.so
-      - test -f $PREFIX/lib/libpassthrough.so
-      - test -f $PREFIX/lib/libip_selector.so
-      - test -f $PREFIX/lib/libspectrometer_tracking.so
-      - test -f $PREFIX/lib/libupstream_tagger_reco.so
-      - test -f $PREFIX/lib/libsurround_tagger_reco.so
-      - test -f $PREFIX/lib/libcalorimeter_reco.so
-      - test -f $PREFIX/lib/libtiming_detector_reco.so
-      - test -f $PREFIX/lib/librec_output_module.so
-      - test -d $PREFIX/share/trout/workflows
+  - package_contents:
+      files:
+        # Phlex plugins are CMake MODULE libraries (keep .so on macOS too).
+        - lib/libread_digitised_hits.so
+        - lib/libacts_geometry_provider.so
+        - lib/libacts_field_provider.so
+        - lib/libpassthrough.so
+        - lib/libip_selector.so
+        - lib/libspectrometer_tracking.so
+        - lib/libupstream_tagger_reco.so
+        - lib/libsurround_tagger_reco.so
+        - lib/libcalorimeter_reco.so
+        - lib/libtiming_detector_reco.so
+        - lib/librec_output_module.so
+        - share/trout/workflows/**
 
 about:
   homepage: https://github.com/ShipSoft/Trout

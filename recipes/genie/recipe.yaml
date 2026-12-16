@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "3.06.02"
 
 recipe:
@@ -34,12 +32,13 @@ outputs:
         - mkdir -p $PREFIX/share/genie
         - cp -r data $PREFIX/share/genie/
     tests:
-      - script:
-          - test -d $PREFIX/share/genie/data/evgen
-          - test -d $PREFIX/share/genie/data/flux
-          # The default tune's PDF model (genie::GRV98LO) reads this grid
-          # file directly from $GENIE/data.
-          - test -f $PREFIX/share/genie/data/evgen/pdfs/GRV98lo_patched.LHgrid
+      - package_contents:
+          files:
+            - share/genie/data/evgen/**
+            - share/genie/data/flux/**
+            # The default tune's PDF model (genie::GRV98LO) reads this grid
+            # file directly from $GENIE/data.
+            - share/genie/data/evgen/pdfs/GRV98lo_patched.LHgrid
     about:
       homepage: http://www.genie-mc.org
       repository: https://github.com/GENIE-MC/Generator
@@ -111,16 +110,20 @@ outputs:
         - ${{ pin_subpackage('genie', upper_bound='x.x') }}
 
     tests:
+      - package_contents:
+          bin:
+            - gevgen
+            - gevgen_fnal
+            - gevgen_atmo
+            - gmkspl
+            - gntpc
+          lib:
+            - GFwEG-${{ version }}
+            - GTlFlx-${{ version }}
+          files:
+            - include/GENIE/Framework/**
+            - share/genie/config/**
       - script:
-          - test -f $PREFIX/bin/gevgen
-          - test -f $PREFIX/bin/gevgen_fnal
-          - test -f $PREFIX/bin/gevgen_atmo
-          - test -f $PREFIX/bin/gmkspl
-          - test -f $PREFIX/bin/gntpc
-          - test -f $PREFIX/lib/libGFwEG-${{ version }}.${{ shlib_ext }}
-          - test -f $PREFIX/lib/libGTlFlx-${{ version }}.${{ shlib_ext }}
-          - test -d $PREFIX/include/GENIE/Framework
-          - test -d $PREFIX/share/genie/config
           # Provided by the genie-data run dependency, into the same
           # $GENIE=share/genie tree.
           - test -d $PREFIX/share/genie/data

@@ -35,9 +35,11 @@ requirements:
     - ${{ pin_subpackage('mp-units', upper_bound='x.x') }}
 
 tests:
+  - package_contents:
+      files:
+        - include/mp-units/**
+        - lib/cmake/mp-units/mp-unitsConfig.cmake
   - script:
-      - test -d $PREFIX/include/mp-units
-      - test -f $PREFIX/lib/cmake/mp-units/mp-unitsConfig.cmake
       - grep -q "MP_UNITS_API_CONTRACTS MS-GSL" $PREFIX/lib/cmake/mp-units/mp-unitsConfig.cmake
   # Build a consumer via find_package(mp-units), exercising the
   # find_dependency(Microsoft.GSL) path.

@@ -66,10 +66,13 @@ requirements:
     - nlohmann_json
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libgenie_source.so
-      - test -f $PREFIX/bin/gevgen_ship
-      - test -d $PREFIX/share/aegir-genie/workflows
+  - package_contents:
+      bin:
+        - gevgen_ship
+      files:
+        # Phlex plugin is a CMake MODULE library (keeps .so on macOS too).
+        - lib/libgenie_source.so
+        - share/aegir-genie/workflows/**
 
 about:
   homepage: https://github.com/ShipSoft/aegir-genie

@@ -50,11 +50,13 @@ requirements:
     - ${{ pin_subpackage('shannon', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libread_sim_file.so
-      - test -f $PREFIX/lib/libdigitise_hits.so
-      - test -f $PREFIX/lib/libdigitised_output_module.so
-      - test -d $PREFIX/share/shannon/workflows
+  - package_contents:
+      files:
+        # Phlex plugins are CMake MODULE libraries (keep .so on macOS too).
+        - lib/libread_sim_file.so
+        - lib/libdigitise_hits.so
+        - lib/libdigitised_output_module.so
+        - share/shannon/workflows/**
 
 about:
   homepage: https://github.com/ShipSoft/Shannon

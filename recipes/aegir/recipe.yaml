@@ -59,23 +59,27 @@ requirements:
     - ${{ pin_subpackage('aegir', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libparticle_gun_source.so
-      - test -f $PREFIX/lib/libpythia8_source.so
-      - test -f $PREFIX/lib/libfixed_target_source.so
-      - test -f $PREFIX/lib/libfile_source.so
-      - test -f $PREFIX/lib/libgenie_reader_source.so
-      - test -f $PREFIX/lib/libgeometry_builtin_provider.so
-      - test -f $PREFIX/lib/libgeometry_gdml_provider.so
-      - test -f $PREFIX/lib/libgeometry_geomodel_provider.so
-      - test -f $PREFIX/lib/libfield_map_provider.so
-      - test -f $PREFIX/lib/libfield_null_provider.so
-      - test -f $PREFIX/lib/libgeant4_module.so
-      - test -f $PREFIX/lib/libsim_output_module.so
-      - test -f $PREFIX/bin/pythia8_benchmark
-      - test -d $PREFIX/share/aegir/workflows
-      - test -f $PREFIX/include/aegir/mc_particle_source.hpp
-      - test -f $PREFIX/lib/cmake/aegir/aegirConfig.cmake
+  - package_contents:
+      bin:
+        - pythia8_benchmark
+      include:
+        - aegir/mc_particle_source.hpp
+      files:
+        # Phlex plugins are CMake MODULE libraries (keep .so on macOS too).
+        - lib/libparticle_gun_source.so
+        - lib/libpythia8_source.so
+        - lib/libfixed_target_source.so
+        - lib/libfile_source.so
+        - lib/libgenie_reader_source.so
+        - lib/libgeometry_builtin_provider.so
+        - lib/libgeometry_gdml_provider.so
+        - lib/libgeometry_geomodel_provider.so
+        - lib/libfield_map_provider.so
+        - lib/libfield_null_provider.so
+        - lib/libgeant4_module.so
+        - lib/libsim_output_module.so
+        - lib/cmake/aegir/aegirConfig.cmake
+        - share/aegir/workflows/**
 
 about:
   homepage: https://github.com/ShipSoft/aegir
