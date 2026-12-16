@@ -15,9 +15,13 @@ source:
     # dictionary linked with -needed_library instead. Drop at the next
     # ShipSoft/data-model release.
     - macos-test-dictionary-link.patch
+    # ROOT 6.42 carries root-project/root#23196, so compat_read_v0.1.0..v0.4.0
+    # pass and WILL_FAIL TRUE fails ctest. Backport of ShipSoft/data-model@1d91a35;
+    # drop at the next ShipSoft/data-model release.
+    - root642-compat-read-passes.patch
 
 build:
-  number: 1
+  number: 2
   skip:
     - win
     # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
