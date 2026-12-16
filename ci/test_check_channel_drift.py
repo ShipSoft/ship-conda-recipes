@@ -9,6 +9,7 @@ No pytest; run in the drift pixi env (the module imports ``rattler``):
 import contextlib
 import importlib.util
 import io
+import tarfile
 import tempfile
 import textwrap
 import unittest
@@ -645,11 +646,12 @@ class VariantPinTest(_TempRecipes):
         stale, pinned = drift.split_rows([self.row("fairroot", "libboost")])
         self.assertEqual((stale, [r[2] for r in pinned]), ([], ["libboost"]))
 
-    def test_migration_tracked_pin_is_not_variant_drift(self):
+    def test_ignored_variant_drift_key_is_skipped(self):
         self.simple("fairroot", 'libboost-devel:\n  - "1.90"\n')
         pins, _ = drift.variant_pins()
-        self.assertEqual(
-            drift.detect_variant_drift(pins, {"libboost-devel": "1.92.0"}), [])
+        with mock.patch.object(drift, "IGNORE_VARIANT_DRIFT", {"libboost-devel"}):
+            self.assertEqual(
+                drift.detect_variant_drift(pins, {"libboost-devel": "1.92.0"}), [])
 
     def test_matchspec_and_prefix_variant_pins_do_not_crash_or_false_drift(self):
         # Regression: recipes/phlex/variants.yaml carries a python build-string
@@ -724,6 +726,16 @@ class VariantPinTest(_TempRecipes):
             text = (recipe.parent / "variants.yaml").read_text()
             self.assertIn('root_base:\n  - "6.40.04"\n', text)
             self.assertIn('  - "20"\n  - "23"\n', text)  # matrix untouched
+            # build.number is also bumped so new variants supersede old ones.
+            self.assertIn("  number: 3\n", recipe.read_text())
+
+    def test_bump_variants_bumps_recipe_number_once_for_multiple_keys(self):
+        recipe = self.simple("phlex", 'fmt:\n  - "12"\nspdlog:\n  - "1.17"\n', number=1)
+        pins, _ = drift.variant_pins()
+        rows = drift.detect_variant_drift(pins, {"fmt": "13.0.0", "spdlog": "1.18.0"})
+        drift.bump_affected_variants(rows)
+        # Bumped once (1 -> 2), not twice (1 -> 3).
+        self.assertIn("  number: 2\n", recipe.read_text())
 
     def test_report_states_which_half_the_run_acts_on(self):
         # Both PR bodies carry the full picture; the note keeps a reader from
@@ -765,6 +777,125 @@ class VariantPinTest(_TempRecipes):
         self.assertIn("not rewritten", report)
         alpha = (self.recipes / "alpha" / "variants.yaml").read_text()
         self.assertIn('  - "6.40.2"\n', alpha)
+
+
+class PinningAlignmentTest(unittest.TestCase):
+    """conda-forge-pinning caps unmigrated bleeding-edge releases."""
+
+    @staticmethod
+    def _make_tarball(files: dict[str, str]) -> bytes:
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            for name, content in files.items():
+                raw = textwrap.dedent(content).lstrip().encode("utf-8")
+                info = tarfile.TarInfo(name=f"conda-forge-pinning-feedstock-main/{name}")
+                info.size = len(raw)
+                tf.addfile(info, io.BytesIO(raw))
+        return buf.getvalue()
+
+    def test_parse_pinning_merges_active_migrations_and_skips_paused_and_win(self):
+        tarball = self._make_tarball({
+            "recipe/conda_build_config.yaml": """
+                llvm_openmp:  # [osx]
+                  - 18  # [osx]
+                fortran_compiler:  # [unix or win]
+                  - gfortran  # [unix]
+                  - flang  # [win]
+                fortran_compiler_version:  # [unix or win]
+                  - 15  # [unix]
+                  - 5  # [win64]
+                libboost_devel:
+                  - "1.88"
+                fmt:
+                  - '12.1'
+                gsl:
+                  - 2.7
+                c_compiler_version:
+                  - 15  # [linux]
+                  - 2022  # [win]
+                tbb_devel:
+                  - '2023'
+            """,
+            "recipe/migrations/libboost190.yaml": """
+                __migrator:
+                  kind: version
+                libboost_devel:
+                  - "1.90"
+            """,
+            "recipe/migrations/gsl28.yaml": """
+                __migrator:
+                  kind: version
+                gsl:
+                  - "2.8"
+            """,
+            "recipe/migrations/paused_fmt.yaml": """
+                __migrator:
+                  kind: version
+                  paused: true
+                fmt:
+                  - "13.0"
+            """,
+            "recipe/migrations/broken.yaml": ":\n  - [unclosed",
+        })
+        with contextlib.redirect_stderr(io.StringIO()):
+            pins = drift.parse_conda_forge_pinning(tarball)
+        self.assertEqual(pins["llvm-openmp"], "18")
+        self.assertEqual(pins["fortran_compiler_version"], "15")
+        self.assertEqual(pins["libboost-devel"], "1.90")
+        self.assertEqual(pins["libboost"], "1.90")
+        self.assertEqual(pins["fmt"], "12.1")
+        self.assertEqual(pins["gsl"], "2.8")
+        self.assertEqual(pins["tbb"], "2023")
+        self.assertEqual(pins["c_compiler_version"], "15")
+
+    def test_global_variant_drift_reports_behind_global_pins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gv = Path(tmp) / "global-variants.yaml"
+            gv.write_text(textwrap.dedent("""
+                c_compiler_version:
+                  - if: linux
+                    then: "15"
+                  - if: osx
+                    then: "20"
+                geant4:
+                  - "11.5.0"
+                libboost-devel:
+                  - "1.90"
+            """).lstrip())
+            with mock.patch.object(drift, "GLOBAL_VARIANTS", gv):
+                self.assertEqual(
+                    drift.detect_global_variant_drift(
+                        {"geant4": "11.5.0", "libboost-devel": "1.90"}
+                    ),
+                    [],
+                )
+                self.assertEqual(
+                    drift.detect_global_variant_drift(
+                        {"geant4": "11.6.0", "libboost-devel": "1.91"}
+                    ),
+                    [
+                        ("geant4", "11.5.0", "11.6.0"),
+                        ("libboost-devel", "1.90", "1.91"),
+                    ],
+                )
+
+    def test_apply_pinning_caps_unmigrated_but_keeps_in_series_patch(self):
+        raw = {
+            "libboost": "1.93.0",
+            "fmt": "12.2.1",
+            "gsl": "2.9",
+            "tbb": "2023.1.0",
+            "acts-core": "48.2.0",
+        }
+        pins = {"libboost": "1.90", "fmt": "12.1", "gsl": "2.8", "tbb": "2023"}
+        effective = drift.apply_pinning(raw, pins)
+        self.assertEqual(effective["libboost"], "1.90")
+        self.assertEqual(effective["fmt"], "12.1")
+        self.assertEqual(effective["gsl"], "2.8")
+        # 2023.1.0 matches 2023.*, so the exact in-series version is kept.
+        self.assertEqual(effective["tbb"], "2023.1.0")
+        # Unpinned packages track channeldata directly.
+        self.assertEqual(effective["acts-core"], "48.2.0")
 
 
 class FetchRetryTest(unittest.TestCase):
