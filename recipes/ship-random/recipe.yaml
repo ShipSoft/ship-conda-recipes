@@ -22,7 +22,7 @@ requirements:
     # installed.
     - ${{ compiler('cxx') }}
     - cmake
-    - make
+    - ninja
   host:
     - random123
   run:

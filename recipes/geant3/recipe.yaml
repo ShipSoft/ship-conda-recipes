@@ -23,7 +23,7 @@ requirements:
     - ${{ compiler('fortran') }}
     - sysroot_linux-64 2.17.*
     - cmake
-    - make
+    - ninja
   host:
     - root_base
     - root_cxx_standard
