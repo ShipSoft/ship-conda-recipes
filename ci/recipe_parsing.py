@@ -1,48 +1,146 @@
-"""Minimal recipe.yaml / variants.yaml parsing shared by the ci/ checks.
+"""Recipe and variant YAML parsing shared by the ci/ checks.
 
-Regex-based and stdlib-only, so check-variant-lockstep.py can run as a prek
-hook in the lint environment; check-channel-drift.py imports it alongside
-py-rattler. Both scripts are run as ``python ci/<script>.py``, which puts this
-directory on ``sys.path``.
+Uses PyYAML (installed in both the ``lint`` and ``drift`` pixi environments).
+Both scripts are run as ``python ci/<script>.py``, which puts this directory
+on ``sys.path``.
 """
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
+from typing import Any
 
-# YAML only starts a comment at a `#` preceded by whitespace.
-_KEY = re.compile(r"^([A-Za-z0-9._-]+):(?:\s+#.*)?\s*$")
-_ITEM = re.compile(r"^\s+-\s*(.+?)(?:\s+#.*)?\s*$")
-_NAME = re.compile(r"^\s*name:\s*([A-Za-z0-9._-]+)\s*$")
+import yaml
 
 
-def read_variants(path: Path) -> dict[str, list[str]]:
-    """Parse a variants.yaml into ``key -> [value, ...]``.
+def _load_yaml(path: Path) -> dict[str, Any]:
+    # BaseLoader keeps every scalar as its raw string (no float/bool coercion:
+    # unquoted ``1.90`` stays ``"1.90"``, ``3.10`` stays ``"3.10"``).
+    data = yaml.load(path.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    return data if isinstance(data, dict) else {}
 
-    Only the block-sequence form used in this repo is understood
-    (``key:`` followed by ``- value`` lines); quotes around values are dropped.
-    """
-    out: dict[str, list[str]] = {}
-    key = None
-    for line in path.read_text().splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        m = _KEY.match(line)
-        if m:
-            key = m.group(1)
-            out.setdefault(key, [])
-            continue
-        m = _ITEM.match(line)
-        if m and key:
-            out[key].append(m.group(1).strip("\"'"))
+
+def _extract_values(raw: Any) -> list[str]:
+    """Flatten a variant entry (scalars and ``if``/``then``/``else`` items)."""
+    if raw is None:
+        return []
+    items = raw if isinstance(raw, list) else [raw]
+    out: list[str] = []
+    for item in items:
+        if isinstance(item, dict):
+            for branch in ("then", "else"):
+                if branch in item:
+                    out.extend(_extract_values(item[branch]))
+        else:
+            out.append(str(item))
     return out
 
 
+def read_variants(path: Path) -> dict[str, list[str]]:
+    """Parse a ``variants.yaml`` into ``key -> [value, ...]``."""
+    data = _load_yaml(path)
+    out: dict[str, list[str]] = {}
+    for key, val in data.items():
+        if key in ("zip_keys", "pin_run_as_build"):
+            continue
+        out[str(key)] = _extract_values(val)
+    return out
+
+
+def read_global_pinned_keys(path: Path) -> frozenset[str]:
+    """Variant keys held to a single value (per platform) in global-variants.yaml.
+
+    A key counts as a pin (not a build matrix) if it has either a single
+    unconditional scalar value, or conditional ``if``/``then`` entries where
+    every branch resolves to a single scalar. Note that platform-conditional
+    keys (e.g. ``c_stdlib`` on osx) are treated as pinned across all platforms.
+    """
+    if not path.is_file():
+        return frozenset()
+    data = _load_yaml(path)
+    pinned: set[str] = set()
+    for key, val in data.items():
+        if key in ("zip_keys", "pin_run_as_build") or not isinstance(val, list) or not val:
+            continue
+        if len(val) == 1 and not isinstance(val[0], dict):
+            pinned.add(str(key))
+            continue
+        if all(
+            isinstance(item, dict)
+            and all(
+                not isinstance(item[b], (list, dict))
+                for b in ("then", "else")
+                if b in item
+            )
+            for item in val
+        ):
+            pinned.add(str(key))
+    return frozenset(pinned)
+
+
 def recipe_names(recipe: Path) -> list[str]:
-    """Every package name a recipe publishes, in file order."""
-    return [
-        m.group(1)
-        for m in (_NAME.match(line) for line in recipe.read_text().splitlines())
-        if m
-    ]
+    """Every package name a recipe publishes, in file order.
+
+    Only ``package.name`` entries are returned (top-level for single-output
+    recipes, or under ``outputs[].package.name`` for multi-output recipes).
+    ``recipe.name`` and ``staging.name`` are ignored because they are never
+    published as conda packages.
+    """
+    data = _load_yaml(recipe)
+    names: list[str] = []
+    pkg = data.get("package")
+    if isinstance(pkg, dict) and "name" in pkg:
+        name = str(pkg["name"])
+        if not name.startswith("${{"):
+            names.append(name)
+    outputs = data.get("outputs")
+    if isinstance(outputs, list):
+        for out in outputs:
+            if not isinstance(out, dict):
+                continue
+            out_pkg = out.get("package")
+            if isinstance(out_pkg, dict) and "name" in out_pkg:
+                name = str(out_pkg["name"])
+                if not name.startswith("${{"):
+                    names.append(name)
+    return names
+
+
+def _extract_dep_names(entries: Any) -> set[str]:
+    """Collect package names from a requirements list, including conditionals."""
+    deps: set[str] = set()
+    if not isinstance(entries, list):
+        entries = [entries] if entries is not None else []
+    for entry in entries:
+        if isinstance(entry, dict):
+            for branch in ("then", "else"):
+                if branch in entry:
+                    deps.update(_extract_dep_names(entry[branch]))
+        elif isinstance(entry, str):
+            tok = entry.strip().split()
+            if tok and not tok[0].startswith("${{"):
+                deps.add(tok[0])
+    return deps
+
+
+def host_deps(recipe: Path) -> set[str]:
+    """Dependency names appearing in any ``host:`` block of a recipe.
+
+    Multi-output recipes (including staging outputs) have their ``host:``
+    blocks pooled, since one ``variants.yaml`` governs the entire recipe.
+    ``if:``/``then:``/``else:`` branches are included.
+    """
+    data = _load_yaml(recipe)
+    deps: set[str] = set()
+    reqs = data.get("requirements")
+    if isinstance(reqs, dict):
+        deps.update(_extract_dep_names(reqs.get("host")))
+    outputs = data.get("outputs")
+    if isinstance(outputs, list):
+        for out in outputs:
+            if not isinstance(out, dict):
+                continue
+            out_reqs = out.get("requirements")
+            if isinstance(out_reqs, dict):
+                deps.update(_extract_dep_names(out_reqs.get("host")))
+    return deps
