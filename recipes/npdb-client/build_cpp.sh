@@ -8,7 +8,7 @@ cd "${SRC_DIR}/npdb-client"
 
 cargo-bundle-licenses --format yaml --output "${SRC_DIR}/THIRDPARTY.yml"
 
-cmake ${CMAKE_ARGS} -S . -B build \
+cmake ${CMAKE_ARGS} -G Ninja -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
     -DCMAKE_INSTALL_LIBDIR=lib
