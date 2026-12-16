@@ -23,7 +23,9 @@ source:
     target_directory: covfie_src
 
 build:
-  number: 1
+  number: 2
+  skip:
+    - win
 
 outputs:
   - staging:
@@ -121,11 +123,8 @@ outputs:
     requirements:
       run:
         - ${{ pin_subpackage('field-service-core', exact=True) }}
-        # libSHiPFieldServiceMapIO.so references GLIBCXX_3.4.36, which first
-        # ships in libstdcxx 16.2; the compiler's run_exports only ask for
-        # >=16 (#190).
-        - if: linux
-          then: libstdcxx >=16.2
+        # No libstdcxx >=16.2 floor needed while global-variants.yaml pins
+        # GCC 15 (max symbol is GLIBCXX_3.4.34); revisit if bumping to GCC 16 (#190).
       run_exports:
         - ${{ pin_subpackage('field-service-mapio', upper_bound='x.x') }}
       # Links ROOT (kept via root_base's run_exports), not Geant4.

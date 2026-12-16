@@ -6,6 +6,8 @@ export CARGO_HTTP_TIMEOUT=120
 
 cd "${SRC_DIR}/npdb-client"
 
+cargo-bundle-licenses --format yaml --output "${SRC_DIR}/THIRDPARTY.yml"
+
 cmake ${CMAKE_ARGS} -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
