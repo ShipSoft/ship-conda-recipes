@@ -101,6 +101,9 @@ jobs:
       - uses: prefix-dev/setup-pixi@v0.11.3
         with:
           locked: true
+          environments: >-
+            default
+            nightly
 
       - name: Resolve main
         id: main
@@ -117,46 +120,14 @@ jobs:
           echo "count=$count" >> "$GITHUB_OUTPUT"
           echo "ShipSoft/$REPO main: $sha (commit $count)"
 
-      - name: Check whether this commit is already built
-        id: todo
-        env:
-          RECIPE: ${{ matrix.lib.recipe }}
-          SHA: ${{ steps.main.outputs.sha }}
-          FORCE: ${{ inputs.force || false }}
-        run: |
-          set -euo pipefail
-          # PR runs always build, since building is what they test. Otherwise
-          # skip a commit whose packages are already on the channel; they
-          # carry the commit in the build string (main_<sha7>_<hash>).
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$FORCE" = true ]; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          found=0
-          for subdir in "$SUBDIR" noarch; do
-            repodata=$(curl -sfL "https://prefix.dev/$NIGHTLY_CHANNEL/$subdir/repodata.json" || echo '{}')
-            n=$(jq --arg s "main_${SHA:0:7}_" --arg r "$RECIPE" \
-              '[((.packages // {}) + (.["packages.conda"] // {})) | to_entries[].value
-                | select(.name == $r and (.build | startswith($s)))]
-               | length' <<< "$repodata")
-            found=$((found + n))
-          done
-          if [ "$found" -eq 0 ]; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "Already on $NIGHTLY_CHANNEL ($found package(s)); skipping." |
-              tee -a "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Write main recipe
-        if: steps.todo.outputs.build == 'true'
         env:
           RECIPE: ${{ matrix.lib.recipe }}
           REPO: ${{ matrix.lib.repo }}
           SHA: ${{ steps.main.outputs.sha }}
           COUNT: ${{ steps.main.outputs.count }}
         run: |
+          set -euo pipefail
           pixi run -e nightly mainify-recipe "recipes/$RECIPE" "$REPO" "$SHA" "$COUNT" \
             "$RUNNER_TEMP/recipe"
           {
@@ -166,6 +137,57 @@ jobs:
             diff -u "recipes/$RECIPE/recipe.yaml" "$RUNNER_TEMP/recipe/recipe.yaml" || true
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check whether all expected packages are already built
+        id: todo
+        env:
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          set -euo pipefail
+          # PR runs always build, since building is what they test. Otherwise
+          # compare every rendered (subdir, name, version, build_string) output
+          # against nightly repodata so partial multi-output/multi-variant
+          # uploads and variant-hash changes (global-variants.yaml) rebuild
+          # automatically without needing a manual force dispatch.
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$FORCE" = true ]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rendered=$(pixi run rattler-build build --render-only \
+            --recipe "$RUNNER_TEMP/recipe" \
+            --variant-config global-variants.yaml)
+          expected=$(
+            jq -r '.[]
+              | "\(.build_configuration.target_platform)/"
+                + "\(.recipe.package.name)-\(.recipe.package.version)-\(.recipe.build.string)"' \
+              <<< "$rendered" | sort -u
+          )
+          if [ -z "$expected" ]; then
+            echo "No outputs rendered for $SUBDIR; skipping." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          existing=$(
+            while IFS= read -r subdir; do
+              repodata=$(curl -sfL "https://prefix.dev/$NIGHTLY_CHANNEL/$subdir/repodata.json" || echo '{}')
+              jq -r --arg s "$subdir" \
+                '((.packages // {}) + (.["packages.conda"] // {})) | to_entries[].value
+                 | "\($s)/\(.name)-\(.version)-\(.build)"' <<< "$repodata"
+            done < <(cut -d/ -f1 <<< "$expected" | sort -u) | sort -u
+          )
+          missing=$(comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$existing"))
+          if [ -z "$missing" ]; then
+            total=$(wc -l <<< "$expected" | tr -d ' ')
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "All $total expected package(s) already on $NIGHTLY_CHANNEL; skipping." |
+              tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            echo "Missing from $NIGHTLY_CHANNEL:"
+            while IFS= read -r pkg; do
+              echo "  $pkg"
+            done <<< "$missing"
+          fi
 
       - name: Build with rattler-build
         if: steps.todo.outputs.build == 'true'
