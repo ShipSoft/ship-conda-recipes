@@ -1,5 +1,5 @@
 context:
-  # Shared-library suffix, for the tests.
+  # Shared-library suffix, for the negative test in geometry-service-core.
   shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.7.0"
 
@@ -77,10 +77,13 @@ outputs:
           - geomodel-g4
           - geant4
     tests:
+      - package_contents:
+          lib:
+            - SHiPGeometryService
+          include:
+            - SHiP/GeometryService/GeometryService.h
+            - SHiP/GeometryService/GeoModel.h
       - script:
-          - test -f $PREFIX/lib/libSHiPGeometryService.${{ shlib_ext }}
-          - test -f $PREFIX/include/SHiP/GeometryService/GeometryService.h
-          - test -f $PREFIX/include/SHiP/GeometryService/GeoModel.h
           - test ! -e $PREFIX/lib/libSHiPGeometryServiceG4.${{ shlib_ext }}
           - test ! -e $PREFIX/include/SHiP/GeometryService/IGeometryService.h
           - grep -q "SHiP::GeometryService" $PREFIX/lib/cmake/SHiPGeometryService/SHiPGeometryServiceTargets.cmake
@@ -106,10 +109,13 @@ outputs:
       run_exports:
         - ${{ pin_subpackage('geometry-service-g4', upper_bound='x.x') }}
     tests:
-      - script:
-          - test -f $PREFIX/lib/libSHiPGeometryServiceG4.${{ shlib_ext }}
-          - test -f $PREFIX/include/SHiP/GeometryService/Geant4Geometry.h
-          - test -f $PREFIX/lib/cmake/SHiPGeometryService/SHiPGeometryServiceG4Targets.cmake
+      - package_contents:
+          lib:
+            - SHiPGeometryServiceG4
+          include:
+            - SHiP/GeometryService/Geant4Geometry.h
+          files:
+            - lib/cmake/SHiPGeometryService/SHiPGeometryServiceG4Targets.cmake
 
   # Both parts, for consumers that have not moved to the split packages yet.
   - package:

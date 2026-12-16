@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "6.4.28"
   # ShipSoft fork of SND-LHC/pythia6 with the PDFLIB dummy routines restored
   # and a fix for DIS (process 99) being switched off at initialisation.
@@ -32,11 +30,13 @@ requirements:
     - ${{ pin_subpackage('pythia6', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libpythia6.${{ shlib_ext }}
+  - package_contents:
+      lib:
+        - pythia6
+  - if: linux
+    then:
       # The libPythia6 compatibility symlink is Linux-only (see build.sh).
-      - if: linux
-        then:
+      - script:
           - test -L $PREFIX/lib/libPythia6.so
           - test -f $PREFIX/lib/libPythia6.so
 

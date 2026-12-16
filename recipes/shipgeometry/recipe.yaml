@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.4.0"
 
 package:
@@ -42,30 +40,35 @@ requirements:
     - ${{ pin_subpackage('shipgeometry', upper_bound='x.x') }}
 
 tests:
-  - script:
+  - package_contents:
       # 0.3.0 renamed every library: the detector-assembly target is
       # ship_geometry and the subsystems are ship_geometry_<name>, so that a
       # source build does not put a target called Target or Magnet in the
       # consumer's global namespace.
-      - test -f $PREFIX/lib/libship_geometry.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_cavern.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_target.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_muonshield.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_magnet.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_decayvolume.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_trackers.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_calorimeter.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_calorimeterlhcb.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_upstreamtagger.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_timingdetector.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_neutrinodetector.${{ shlib_ext }}
-      - test -f $PREFIX/bin/build_geometry
-      - test -f $PREFIX/bin/validate_geometry
-      - test -f $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryConfig.cmake
-      # The header root. 0.4.0 removed the pre-0.3.0 forwarding headers.
-      - test -f $PREFIX/include/SHiP/geometry/DetectorBuilder.h
-      - test -f $PREFIX/include/SHiP/geometry/Materials.h
-      - test -f $PREFIX/include/SHiP/geometry/Cavern/CavernFactory.h
+      lib:
+        - ship_geometry
+        - ship_geometry_cavern
+        - ship_geometry_target
+        - ship_geometry_muonshield
+        - ship_geometry_magnet
+        - ship_geometry_decayvolume
+        - ship_geometry_trackers
+        - ship_geometry_calorimeter
+        - ship_geometry_calorimeterlhcb
+        - ship_geometry_upstreamtagger
+        - ship_geometry_timingdetector
+        - ship_geometry_neutrinodetector
+      bin:
+        - build_geometry
+        - validate_geometry
+      include:
+        - SHiP/geometry/DetectorBuilder.h
+        - SHiP/geometry/Materials.h
+        - SHiP/geometry/Cavern/CavernFactory.h
+      files:
+        - lib/cmake/SHiPGeometry/SHiPGeometryConfig.cmake
+  - script:
+      # 0.4.0 removed the pre-0.3.0 forwarding headers.
       - test ! -e $PREFIX/include/SHiPGeometry
       # Exported target names, which no file test would notice regressing.
       - grep -q "SHiP::Geometry" $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryTargets.cmake
