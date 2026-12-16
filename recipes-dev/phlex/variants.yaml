@@ -13,11 +13,9 @@ numpy:
 # On feedstock CI the conda-forge global pinning keeps the host environment
 # coherent; without it the free solve can pick incompatible combinations
 # (e.g. an old spdlog with a new fmt). Pin the ABI-relevant packages to what
-# the SHiP stack (aegir's pixi.lock) currently uses — that is the environment
-# the PR build will be loaded into. Refresh when the stack moves.
+# the SHiP stack (aegir's pixi.lock) currently uses (libboost-devel comes
+# from global-variants.yaml). Refresh when the stack moves.
 spdlog:
   - "1.17"
 fmt:
   - "12"
-libboost-devel:
-  - "1.90"

@@ -54,20 +54,32 @@ from __future__ import annotations
 
 import argparse
 import functools
+import io
 import json
 import os
 import re
 import sys
+import tarfile
 import time
 import urllib.error
 import urllib.request
 from pathlib import Path
 
+import yaml
 from rattler import MatchSpec, Version, VersionSpec
 from recipe_parsing import read_global_pinned_keys, read_variants, recipe_names
 
 SHIP_REPODATA = "https://prefix.dev/ship-experiment/stable/{subdir}/repodata.json"
 CONDA_FORGE_CHANNELDATA = "https://conda.anaconda.org/conda-forge/channeldata.json"
+# conda-forge's global pinning (conda_build_config.yaml + active migrations).
+# Libraries governed by conda-forge-pinning often have newer unmigrated
+# releases in channeldata.json (e.g. libboost 1.93 while the ecosystem migrates
+# to 1.90, fmt 12.2 while pinned to 12.1); capping drift targets at the active
+# pinning avoids false-positive rebuild loops.
+CONDA_FORGE_PINNING_TARBALL = (
+    "https://github.com/conda-forge/conda-forge-pinning-feedstock"
+    "/archive/refs/heads/main.tar.gz"
+)
 # Per-package file listing with build numbers. channeldata only carries the
 # latest version, which misses a same-version rebuild (libjsonnet 0.22.0 _2),
 # and the full per-subdir repodata is far too large to fetch for a few names.
@@ -101,12 +113,9 @@ VARIANT_RUN_NAMES: dict[str, tuple[str, ...]] = {
     "python": ("python", "python_abi"),
 }
 
-# Variant keys that follow conda-forge's global pinning and migrations rather
-# than the newest release, so a newer conda-forge build is not variant drift.
-# libboost: conda-forge publishes Boost releases before migrating to them, and
-# acts-core (fairship's ACTS fitter) only moves with the migration. Advancing
-# our pin past it makes fairroot and acts-core disagree on libboost.
-IGNORE_VARIANT_DRIFT: set[str] = {"libboost-devel"}
+# Variant keys that should never be flagged for variant drift even if
+# conda-forge's pinning moves past them. Keep small and documented.
+IGNORE_VARIANT_DRIFT: set[str] = set()
 
 
 # --- conda version ordering (delegated to rattler) --------------------------
@@ -182,13 +191,13 @@ def stale_constraint(constraint: str, latest: str) -> bool:
 
 # --- data fetching ----------------------------------------------------------
 
-def fetch_json(url: str, attempts: int = 3):
+def fetch_bytes(url: str, attempts: int = 3) -> bytes:
     # prefix.dev rejects the default urllib User-Agent with 403.
     req = urllib.request.Request(url, headers={"User-Agent": "ship-channel-drift/1"})
     for attempt in range(1, attempts + 1):
         try:
             with urllib.request.urlopen(req, timeout=120) as resp:
-                return json.load(resp)
+                return resp.read()
         except urllib.error.HTTPError as exc:
             # A 4xx is a definite answer; only server errors are retried.
             if exc.code < 500 or attempt == attempts:
@@ -197,6 +206,10 @@ def fetch_json(url: str, attempts: int = 3):
             if attempt == attempts:
                 raise
         time.sleep(5 * attempt)
+
+
+def fetch_json(url: str, attempts: int = 3):
+    return json.loads(fetch_bytes(url, attempts=attempts))
 
 
 def _rank_cmp(a: dict, b: dict) -> int:
@@ -287,9 +300,132 @@ def latest_builds() -> tuple[dict[str, list[dict]], list[str]]:
     return merge_views(views), failed
 
 
+# Match ONLY list-item lines gated strictly to Windows (never key lines,
+# never ``or`` / ``not`` selectors like ``# [unix or win]`` or ``# [not win]``).
+_WIN_VALUE_LINE = re.compile(
+    r"^\s+-.*#\s*\[\s*win(?:32|64)?(?:\s+and\s+[^\]]+)?\s*\]\s*$"
+)
+
+
+def _parse_pinning_yaml(text: str, source: str = "<pinning>") -> dict[str, list[str]]:
+    """Extract key -> [version, ...] from a conda-forge-pinning YAML file.
+
+    Drops strictly Windows-only list items and skips paused migration files.
+    """
+    filtered = "\n".join(
+        line for line in text.splitlines() if not _WIN_VALUE_LINE.match(line)
+    )
+    try:
+        data = yaml.load(filtered, Loader=yaml.BaseLoader)
+    except yaml.YAMLError as exc:
+        print(f"warning: skipping malformed pinning file {source}: {exc}", file=sys.stderr)
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    migrator = data.get("__migrator")
+    if isinstance(migrator, dict) and str(migrator.get("paused", "")).lower() == "true":
+        return {}
+    if str(data.get("paused", "")).lower() == "true":
+        return {}
+    out: dict[str, list[str]] = {}
+    for key, val in data.items():
+        if key in ("__migrator", "migrator_ts", "zip_keys", "pin_run_as_build"):
+            continue
+        if isinstance(val, list):
+            out[str(key)] = [str(v) for v in val if isinstance(v, str)]
+    return out
+
+
+def parse_conda_forge_pinning(tarball_bytes: bytes) -> dict[str, str]:
+    """Return ``pkg_name -> highest pinned version`` from a pinning tarball.
+
+    Combines ``recipe/conda_build_config.yaml`` with all active (non-paused)
+    ``recipe/migrations/*.yaml`` files, taking the maximum valid version
+    across all non-Windows entries (platform-agnostic across Linux/macOS).
+    Keys are normalized to conda package names (both raw ``foo_bar`` and
+    hyphenated ``foo-bar``), and ``-devel`` keys also supply a fallback target
+    for the matching runtime library (e.g. ``libboost_devel`` -> ``libboost``).
+    """
+    raw_pins: dict[str, list[str]] = {}
+    with tarfile.open(fileobj=io.BytesIO(tarball_bytes), mode="r:gz") as tf:
+        for member in tf.getmembers():
+            if not member.isfile():
+                continue
+            name = member.name
+            is_cbc = name.endswith("/recipe/conda_build_config.yaml")
+            is_mig = "/recipe/migrations/" in name and name.endswith((".yaml", ".yml"))
+            if not (is_cbc or is_mig):
+                continue
+            fh = tf.extractfile(member)
+            if fh is None:
+                continue
+            for key, vals in _parse_pinning_yaml(
+                fh.read().decode("utf-8"), source=name
+            ).items():
+                raw_pins.setdefault(key, []).extend(vals)
+
+    best: dict[str, str] = {}
+    for key, vals in raw_pins.items():
+        valid = []
+        for v in vals:
+            tok = v.strip().split()[0] if v.strip() else ""
+            if not tok or not tok[0].isdigit():
+                continue
+            try:
+                Version(tok)
+            except Exception:  # noqa: BLE001 - non-version variant value
+                continue
+            valid.append(tok)
+        if not valid:
+            continue
+        top = max(valid, key=Version)
+        for alias in (key, key.replace("_", "-")):
+            prev = best.get(alias)
+            if prev is None or vcmp(top, prev) > 0:
+                best[alias] = top
+
+    # Map -devel pins (e.g. libboost-devel, tbb-devel) to the runtime library
+    # name when the runtime library has no pin of its own.
+    for key, ver in list(best.items()):
+        if key.endswith("-devel"):
+            runtime = key.removesuffix("-devel")
+            if runtime not in best:
+                best[runtime] = ver
+    return best
+
+
+def apply_pinning(cf: dict[str, str], pinning: dict[str, str]) -> dict[str, str]:
+    """Cap ``cf`` versions at conda-forge's active pinning where governed.
+
+    If ``cf[name]`` stays within ``pinning[name].*`` (e.g. pinning ``"2023"``
+    and latest ``"2023.1.0"``), keep the exact latest version; if ``cf[name]``
+    has jumped past the active pinning (unmigrated release, e.g. ``1.93.0`` vs
+    ``1.90`` or ``12.2.1`` vs ``12.1``), cap at the pinning version.
+    """
+    out = dict(cf)
+    for name, pin in pinning.items():
+        latest = out.get(name)
+        if not latest:
+            continue
+        try:
+            if VersionSpec(f"{pin}.*").matches(Version(latest)):
+                continue
+            if vcmp(latest, pin) > 0:
+                out[name] = pin
+        except Exception:  # noqa: BLE001
+            continue
+    return out
+
+
+def conda_forge_pinning_versions() -> dict[str, str]:
+    return parse_conda_forge_pinning(fetch_bytes(CONDA_FORGE_PINNING_TARBALL))
+
+
 def conda_forge_versions() -> dict[str, str]:
     data = fetch_json(CONDA_FORGE_CHANNELDATA)
-    return {name: meta.get("version") for name, meta in data.get("packages", {}).items()}
+    raw = {name: meta.get("version") for name, meta in data.get("packages", {}).items()}
+    pinning = conda_forge_pinning_versions()
+    return apply_pinning(raw, pinning)
 
 
 def conda_forge_files(name: str) -> list[dict] | None:
@@ -546,6 +682,41 @@ def detect_variant_drift(
     return rows
 
 
+def detect_global_variant_drift(cf: dict[str, str]) -> list[tuple[str, str, str]]:
+    """Report-only check for unconditional pins in ``global-variants.yaml``.
+
+    Compares single-valued unconditional pins (e.g. ``geant4``,
+    ``libboost-devel``) against conda-forge's effective target so maintainers
+    see when conda-forge's migration advances. Never auto-rewritten because
+    moving global pins (such as Geant4) is a deliberate decision.
+    """
+    if not GLOBAL_VARIANTS.is_file():
+        return []
+    rows: list[tuple[str, str, str]] = []
+    for key, vals in sorted(read_variants(GLOBAL_VARIANTS).items()):
+        if len(vals) != 1 or key in IGNORE_VARIANT_DRIFT:
+            continue
+        target = cf.get(key)
+        if not target:
+            continue
+        value = vals[0]
+        raw_ver = value.strip().split()[0]
+        spec_str = (
+            raw_ver
+            if ("*" in raw_ver or any(c in raw_ver for c in "<>!=~"))
+            else f"{raw_ver}.*"
+        )
+        try:
+            if VersionSpec(spec_str).matches(Version(target)):
+                continue
+        except Exception:  # noqa: BLE001
+            continue
+        base = _base_version(raw_ver)
+        if base and vcmp(target, base) > 0:
+            rows.append((key, value, target))
+    return rows
+
+
 def detect_shadowed(
     views: dict[str, dict[str, list[dict]]],
     names: list[str],
@@ -615,7 +786,7 @@ def split_rows(rows: list[tuple]) -> tuple[list[tuple], list[tuple]]:
 
 def _dep_table(rows: list[tuple]) -> list[str]:
     lines = [
-        "| Ship build | Dependency | Pinned range | conda-forge latest |",
+        "| Ship build | Dependency | Pinned range | conda-forge target |",
         "|------------|------------|--------------|--------------------|",
     ]
     for name, rec, dep, constraint, latest in rows:
@@ -648,9 +819,16 @@ def render(
     inconsistent: dict[str, dict[str, list[Path]]],
     scope: str | None = None,
     shadowed: list[tuple] = (),
+    global_variant_rows: list[tuple[str, str, str]] = (),
 ) -> str:
     lines = ["# Channel drift check", ""]
-    if not rows and not variant_rows and not inconsistent and not shadowed:
+    if (
+        not rows
+        and not variant_rows
+        and not inconsistent
+        and not shadowed
+        and not global_variant_rows
+    ):
         lines.append("No stale conda-forge pins found in the ship channel. ✅")
         return "\n".join(lines) + "\n"
     if scope:
@@ -689,15 +867,29 @@ def render(
             "## Variant pins behind conda-forge",
             "",
             "Bump these in lockstep across every `variants.yaml` that declares "
-            "them. No `build.number` bump is needed: the variant hash changes "
-            "the build string, so the rebuild is not skipped.",
+            "them, together with a `build.number` bump so the rebuilt packages "
+            "supersede the old-variant builds instead of tying with them.",
             "",
-            "| Variant | Pinned | conda-forge latest | Recipes |",
+            "| Variant | Pinned | conda-forge target | Recipes |",
             "|---------|--------|--------------------|---------|",
         ]
         for key, value, latest, recipes in variant_rows:
             names = ", ".join(sorted(r.parent.name for r in recipes))
             lines.append(f"| `{key}` | {value} | {latest} | {names} ({len(recipes)}) |")
+        lines.append("")
+
+    if global_variant_rows:
+        lines += [
+            "## Global pins behind conda-forge (`global-variants.yaml`)",
+            "",
+            "These global pins are behind conda-forge's current target. They "
+            "are reported for visibility and never bumped automatically.",
+            "",
+            "| Variant | Pinned | conda-forge target |",
+            "|---------|--------|--------------------|",
+        ]
+        for key, value, target in global_variant_rows:
+            lines.append(f"| `{key}` | {value} | {target} |")
         lines.append("")
 
     if inconsistent:
@@ -723,10 +915,10 @@ def render(
             "still on the ship channel. The channel comes first with strict "
             "priority, so the solver never sees the newer conda-forge build. "
             "Neither PR fixes this: delete every build of the package in the "
-            "subdir it is stored in with `DELETE /api/v1/delete/"
-            "ship-experiment/stable/<subdir>/<file>`. When we yanked builds in "
-            "the prefix.dev web UI, they stayed in `repodata.json` and the "
-            "solver kept picking them. A build marked *keep* is a noarch build "
+            "subdir it is stored in with `scripts/delete-channel-builds.py "
+            "--package <name> --subdir <subdir>` (re-run with `--confirm` "
+            "after checking the dry-run output; UI yanking leaves builds in "
+            "`repodata.json`). A build marked *keep* is a noarch build "
             "that conda-forge doesn't replace on every platform; deleting it "
             "would remove the package from the platforms listed, so don't.",
             "",
@@ -822,6 +1014,7 @@ def bump_affected_variants(variant_rows: list[tuple]) -> str:
     if not variant_rows:
         out.append("No variant pins behind conda-forge.")
         return "\n".join(out) + "\n"
+    touched_recipes: set[Path] = set()
     for key, value, latest, recipes in variant_rows:
         target = _match_precision(value, latest)
         # Stage every rewrite before touching disk: a pin advanced in some
@@ -842,15 +1035,25 @@ def bump_affected_variants(variant_rows: list[tuple]) -> str:
             continue
         for path, text in staged.items():
             path.write_text(text)
+        touched_recipes.update(recipes)
         names = ", ".join(sorted(r.parent.name for r in recipes))
         out.append(f"- `{key}` {value} → {target} in {len(recipes)} recipe(s): {names}")
-    out += [
-        "",
-        "No `build.number` bump accompanies these: changing a variant changes "
-        "the build hash, so the build string is new and `--skip-existing` will "
-        "not skip the rebuild.",
-        "",
-    ]
+
+    bumped_recipes = []
+    manual_recipes = []
+    for recipe in sorted(touched_recipes):
+        new = bump_build_number(recipe)
+        if new is None:
+            manual_recipes.append(recipe.parent.name)
+        else:
+            bumped_recipes.append(f"`{recipe.parent.name}` → build {new}")
+    if bumped_recipes:
+        out += ["", "Bumped `build.number` so rebuilt variants supersede old builds:"]
+        out += [f"- {entry}" for entry in bumped_recipes]
+    if manual_recipes:
+        out += ["", "Needs manual `build.number` bump (no bumpable top-level `build.number`):"]
+        out += [f"- `{name}`" for name in manual_recipes]
+    out.append("")
     return "\n".join(out)
 
 
@@ -893,13 +1096,24 @@ def main() -> int:
         )
         return 2
 
-    cf = conda_forge_versions()
+    try:
+        cf = conda_forge_versions()
+    except Exception as exc:  # noqa: BLE001 - transient / network / archive error
+        print(
+            f"error: could not fetch conda-forge versions/pinning: {exc}; "
+            "refusing to certify no-drift on partial data",
+            file=sys.stderr,
+        )
+        return 2
     rows = detect(ship, cf)
     pins, inconsistent = variant_pins()
     variant_rows = detect_variant_drift(pins, cf)
+    global_variant_rows = detect_global_variant_drift(cf)
 
     scope = "recipes" if args.bump_recipes else "variants" if args.bump_variants else None
-    report = render(rows, variant_rows, inconsistent, scope, shadowed)
+    report = render(
+        rows, variant_rows, inconsistent, scope, shadowed, global_variant_rows
+    )
     if rows and args.bump_recipes:
         report += bump_affected(rows)
     if args.bump_variants:
@@ -918,7 +1132,7 @@ def main() -> int:
 
     if args.bump_recipes or args.bump_variants:
         return 0
-    return 1 if (rows or variant_rows or inconsistent or shadowed) else 0
+    return 1 if (rows or variant_rows or inconsistent or shadowed or global_variant_rows) else 0
 
 
 if __name__ == "__main__":
