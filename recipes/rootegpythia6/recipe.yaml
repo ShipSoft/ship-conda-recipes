@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.1"
   # ShipSoft fork of luketpickering/ROOTEGPythia6, which has no releases.
   tag: "v6.28.0-ship2"
@@ -21,6 +19,8 @@ build:
     - osx and root_cxx_standard == "20"
     - osx and root_base == "6.42.00"
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -29,7 +29,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     # root_base is pinned by variants.yaml, not constrained here: a variant
     # value only substitutes into a dependency listed without a version.
@@ -40,8 +40,9 @@ requirements:
     - ${{ pin_subpackage('rootegpythia6', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libEGPythia6.${{ shlib_ext }}
+  - package_contents:
+      lib:
+        - EGPythia6
 
 about:
   homepage: https://github.com/ShipSoft/ROOTEGPythia6

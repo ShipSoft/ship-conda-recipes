@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.6.0"
 
 package:
@@ -27,6 +25,8 @@ build:
     # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
     - osx
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -35,7 +35,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     - root_base
     - root_cxx_standard
@@ -48,12 +48,16 @@ requirements:
     - ${{ pin_subpackage('shipdatamodel', upper_bound='x.x') }}
 
 tests:
+  - package_contents:
+      lib:
+        - SHiPDataModel
+      include:
+        - SHiP/MCParticle.hpp
+      files:
+        - lib/libSHiPDataModel.rootmap
+        - lib/libSHiPDataModel_rdict.pcm
+        - lib/cmake/SHiPDataModel/SHiPDataModelConfig.cmake
   - script:
-      - test -f $PREFIX/lib/libSHiPDataModel.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libSHiPDataModel.rootmap
-      - test -f $PREFIX/lib/libSHiPDataModel_rdict.pcm
-      - test -f $PREFIX/lib/cmake/SHiPDataModel/SHiPDataModelConfig.cmake
-      - test -f $PREFIX/include/SHiP/MCParticle.hpp
       # 0.6.0 de-stuttered the exported target names. The library file names are
       # deliberately unchanged, so the tests above would not notice if the
       # export names regressed.

@@ -282,10 +282,33 @@ genie and rootegpythia6 also skip their cxx20 variant on macOS: it only
 serves the linux-64 FairShip stack, and the Amaru packages that link ROOT
 are cxx23.
 
-Library tests use a `shlib_ext` context variable (`dylib` on macOS, `so`
-elsewhere) for ordinary shared libraries. CMake `MODULE` libraries, such as
-the phlex plugins, keep the `.so` suffix on macOS, so their tests don't need
-it.
+Library tests use `rattler-build`'s `package_contents:` (`lib:`) for ordinary
+shared libraries, which resolves `.dylib` on macOS and `.so` on Linux
+automatically (accepting versioned or unprefixed names as well). CMake `MODULE`
+libraries, such as the phlex plugins, keep the `.so` suffix on macOS too, so
+they are listed under `files:` (`lib/lib*.so`).
+
+### Build conventions and linking checks
+
+- **Ninja generator**: CMake recipes build with `-G Ninja` and depend on
+  `ninja` instead of `make` (only non-CMake builds like `genie` and `photospp`,
+  plus the temporary `recipes/phlex` conda-forge override, keep `make`).
+- **Overlinking (`build.dynamic_linking.overlinking_behavior: error`)**:
+  enabled on standalone library recipes (`pythia6`, `rootegpythia6`, `genfit`,
+  `geant3`, `shipdatamodel`, `shipgeometry`, `shipgeometryservice`, `shannon`,
+  `npdb-client` — inherited by `python-npdb-client` — and `photospp`). It is
+  intentionally omitted on:
+  - `field-service`, where `rattler-build` 0.81 has a false positive on
+    staging-inherited outputs (flagging `libc.so.6` and sibling subpackages);
+  - Geant4/GENIE framework consumers (`aegir`, `aegir-genie`, `trout`,
+    `fairroot`, `fairship`, `genie`), where `rattler-build` checks `DT_NEEDED`
+    only against direct `run:` dependencies and flags transitive framework DSOs
+    (`libfreetype`, `libxerces-c`, `libEGPythia6`). `fairship` checks its full
+    runtime closure with `ldd` in the test environment instead.
+- **Overlapping files**: `pixi run build-all` passes
+  `--error-overlapping-files` to catch duplicate files across outputs of
+  multi-output recipes locally (CI invokes the shared
+  `ShipSoft/.github` workflow, which does not pass extra build flags yet).
 
 ### ROOT C++ standard variants (`root_cxx_standard` / `root_base`)
 

@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.3.0"
 
 package:
@@ -17,10 +15,12 @@ source:
     - macos-subsystem-link.patch
 
 build:
-  number: 1
+  number: 2
   skip:
     - win
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -29,7 +29,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     - geomodel-core
     - geomodel-tools
@@ -38,8 +38,9 @@ requirements:
     # SHiPGeometryConfig.cmake find_dependency()s it, so consumers need it too
     # and its run_exports carry it to run.
     - mp-units
-    # Logging in the executables only; PRIVATE to them, so build-time only.
+    # Logging in the executables (spdlog headers reference libfmt directly).
     - spdlog
+    - fmt
     # GeoModel consumers need both in host — see "Known upstream
     # workarounds" in the README for the remove-when conditions.
     - eigen-abi-devel
@@ -48,32 +49,37 @@ requirements:
     - ${{ pin_subpackage('shipgeometry', upper_bound='x.x') }}
 
 tests:
-  - script:
+  - package_contents:
       # 0.3.0 renamed every library: the detector-assembly target is
       # ship_geometry and the subsystems are ship_geometry_<name>, so that a
       # source build does not put a target called Target or Magnet in the
       # consumer's global namespace.
-      - test -f $PREFIX/lib/libship_geometry.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_cavern.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_target.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_muonshield.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_magnet.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_decayvolume.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_trackers.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_calorimeter.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_upstreamtagger.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_timingdetector.${{ shlib_ext }}
-      - test -f $PREFIX/lib/libship_geometry_neutrinodetector.${{ shlib_ext }}
-      - test -f $PREFIX/bin/build_geometry
-      - test -f $PREFIX/bin/validate_geometry
-      - test -f $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryConfig.cmake
-      # The canonical header root, and the pre-0.3.0 forwarders that keep
-      # existing consumers compiling until 0.4.0.
-      - test -f $PREFIX/include/SHiP/geometry/DetectorBuilder.h
-      - test -f $PREFIX/include/SHiP/geometry/Materials.h
-      - test -f $PREFIX/include/SHiP/geometry/Cavern/CavernFactory.h
-      - test -f $PREFIX/include/SHiPGeometry/SHiPGeometry.h
-      - test -f $PREFIX/include/Cavern/CavernFactory.h
+      lib:
+        - ship_geometry
+        - ship_geometry_cavern
+        - ship_geometry_target
+        - ship_geometry_muonshield
+        - ship_geometry_magnet
+        - ship_geometry_decayvolume
+        - ship_geometry_trackers
+        - ship_geometry_calorimeter
+        - ship_geometry_upstreamtagger
+        - ship_geometry_timingdetector
+        - ship_geometry_neutrinodetector
+      bin:
+        - build_geometry
+        - validate_geometry
+      include:
+        # The canonical header root, and the pre-0.3.0 forwarders that keep
+        # existing consumers compiling until 0.4.0.
+        - SHiP/geometry/DetectorBuilder.h
+        - SHiP/geometry/Materials.h
+        - SHiP/geometry/Cavern/CavernFactory.h
+        - SHiPGeometry/SHiPGeometry.h
+        - Cavern/CavernFactory.h
+      files:
+        - lib/cmake/SHiPGeometry/SHiPGeometryConfig.cmake
+  - script:
       # Exported target names, which no file test would notice regressing.
       - grep -q "SHiP::Geometry" $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryTargets.cmake
       - grep -q "SHiP::GeometryCavern" $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryTargets.cmake

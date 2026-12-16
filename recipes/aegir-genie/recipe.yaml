@@ -24,7 +24,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     # The SHiP packages are capped at the next minor, which may break the API
     # while they are 0.x, matching the find_package ranges in CMakeLists.txt.
@@ -50,10 +50,12 @@ requirements:
     # under ${GENIE_PREFIX}/lib.
     - genie >=3.6.2 pythia6_*
     - geant4
+    - clhep
     - random123
     - libboost-devel
     - tbb-devel
     - spdlog
+    - fmt
     # GENIE's public headers include log4cpp; declared explicitly (it also
     # arrives via genie's closure). libnsl: see "Known upstream workarounds"
     # in the README.
@@ -66,10 +68,13 @@ requirements:
     - nlohmann_json
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libgenie_source.so
-      - test -f $PREFIX/bin/gevgen_ship
-      - test -d $PREFIX/share/aegir-genie/workflows
+  - package_contents:
+      bin:
+        - gevgen_ship
+      files:
+        # Phlex plugin is a CMake MODULE library (keeps .so on macOS too).
+        - lib/libgenie_source.so
+        - share/aegir-genie/workflows/**
 
 about:
   homepage: https://github.com/ShipSoft/aegir-genie

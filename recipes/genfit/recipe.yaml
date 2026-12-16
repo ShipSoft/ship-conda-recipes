@@ -19,13 +19,15 @@ build:
   skip:
     - target_platform != "linux-64"
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
     - ${{ compiler('cxx') }}
     - sysroot_linux-64 2.17.*
     - cmake
-    - make
+    - ninja
   host:
     - root_base
     - root_cxx_standard
@@ -33,9 +35,11 @@ requirements:
     - ${{ pin_subpackage('genfit', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libgenfit2.so
-      - test -f $PREFIX/include/AbsFitter.h
+  - package_contents:
+      lib:
+        - genfit2
+      include:
+        - AbsFitter.h
 
 about:
   homepage: https://github.com/GenFit/GenFit
