@@ -1,8 +1,5 @@
-schema_version: 1
-
 context:
   version: "0.3.0"
-  build_number: 1
 
 recipe:
   name: npdb-client-split
@@ -13,9 +10,12 @@ source:
   sha256: b814bca8a456f5e1a0ddac5904a992c6e14f873a6e7181816c179adddce61bd9
   patches:
     - narrow-workspace.patch
+    # Build python-npdb-client against PEP 384 Limited API (abi3-py311) so one
+    # package serves Python 3.11+. Drop at the next ship/computing/npdb release.
+    - enable-abi3.patch
 
 build:
-  number: ${{ build_number }}
+  number: 2
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"
@@ -32,10 +32,11 @@ outputs:
       build:
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
+        - ${{ compiler('rust') }}
+        - cargo-bundle-licenses
         - sysroot_linux-64 2.17.*
         - cmake
         - make
-        - rust
       run_exports:
         weak:
           - ${{ pin_subpackage('npdb-client', upper_bound='x.x') }}
@@ -57,43 +58,62 @@ outputs:
         and headers for talking to the npdb conditions-DB REST service.
         The library is a Rust core (npdb-client) exposed via the cxx
         crate. Consumers link against libnpdb_client_cxx.so and
-        and include npdb/client.h.
+        include npdb/client.h.
       license: Apache-2.0
-      license_file: LICENSE
+      license_file:
+        - LICENSE
+        - THIRDPARTY.yml
 
-  # ---- Python bindings (PyO3 + maturin) ----------------------------------
+  # ---- Python bindings (PyO3 abi3 + maturin) -----------------------------
   - package:
       name: python-npdb-client
       version: ${{ version }}
     build:
       script: build_py.sh
+      python:
+        version_independent: true
     requirements:
       build:
         - ${{ compiler('c') }}
         - ${{ compiler('cxx') }}
+        - ${{ compiler('rust') }}
+        - cargo-bundle-licenses
         - sysroot_linux-64 2.17.*
-        - rust
       host:
-        - python
+        - python 3.11.*
         - pip
         - maturin >=1.0,<2.0
       run:
-        - python
+        - python >=3.11
+        # abi3 (Limited API) extensions cannot be loaded by free-threaded
+        # CPython (3.13t/3.14t); constrain to GIL-enabled builds.
+        - python-gil
+      ignore_run_exports:
+        from_package:
+          - python
     tests:
       - python:
           imports:
             - npdb_client
           pip_check: false
+          python_version:
+            - "3.11.*"
+            - "3.14.*"
+      - package_contents:
+          site_packages:
+            - npdb_client/_npdb_client.abi3.so
     about:
       homepage: https://gitlab.cern.ch/ship/computing/npdb
       repository: https://gitlab.cern.ch/ship/computing/npdb
       summary: Python bindings for the SHiP npdb conditions DB client
       description: |
         Python bindings for the npdb conditions-DB client, generated
-        with PyO3 and built with maturin. Exposes the same Rust core
+        with PyO3 (abi3) and built with maturin. Exposes the same Rust core
         (npdb-client) as the C++ bindings. Importable as `npdb_client`.
       license: Apache-2.0
-      license_file: LICENSE
+      license_file:
+        - LICENSE
+        - THIRDPARTY.yml
 
 extra:
   recipe-maintainers:
