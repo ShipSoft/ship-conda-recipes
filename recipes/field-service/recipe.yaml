@@ -24,6 +24,8 @@ build:
   number: 2
   skip:
     - win
+  # overlinking_behavior: error is omitted here because rattler-build 0.81
+  # falsely flags libc.so.6 and sibling subpackages on staging-inherited outputs.
 
 outputs:
   - staging:

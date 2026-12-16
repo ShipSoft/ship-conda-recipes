@@ -28,6 +28,7 @@ requirements:
     - root_base
     - root_cxx_standard
     - geant4
+    - clhep
     # Geant4VMC's CMake config puts VGM targets in its link interface without
     # looking for VGM itself.
     - vgm

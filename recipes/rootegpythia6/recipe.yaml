@@ -14,6 +14,8 @@ source:
 build:
   number: 13
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:

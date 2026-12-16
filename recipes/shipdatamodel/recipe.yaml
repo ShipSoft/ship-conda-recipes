@@ -20,6 +20,8 @@ build:
   skip:
     - win
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
