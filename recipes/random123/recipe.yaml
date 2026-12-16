@@ -17,9 +17,10 @@ build:
   script: build.sh
 
 tests:
-  - script:
-      - test -f $PREFIX/include/Random123/philox.h
-      - test -f $PREFIX/include/Random123/threefry.h
+  - package_contents:
+      include:
+        - Random123/philox.h
+        - Random123/threefry.h
 
 about:
   homepage: https://www.deshawresearch.com/resources_random123.html
