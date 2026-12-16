@@ -7,7 +7,7 @@
 # Python 3.14 combination the SHiP stack uses. Lives under recipes-dev/ so
 # the build-all task (recipes/ only) never publishes it.
 context:
-  version: "0.4.1"
+  version: "0.4.3"
   git_rev: main
 
 package:
@@ -22,19 +22,22 @@ build:
   number: 9999
   string: pr_${{ git_rev[:9] }}_9999
   skip:
-    # phlex requires GCC 15 (libstdc++ 15 for std::vector(from_range, ...))
-    # and is not yet supported on macOS (libc++ lacks std::jthread)
+    # phlex needs GCC 15 / libc++ 21 (std::vector(from_range, ...),
+    # std::jthread), which global-variants.yaml provides.
     - win
+    # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
     - osx
   script: build.sh
 
 requirements:
   build:
     - ${{ compiler('cxx') }}
-    - ${{ stdlib('c') }}
+    - if: linux
+      then: sysroot_${{ target_platform }} 2.17.*
+      else: ${{ stdlib('c') }}
     - cmake
     - make
-    - pkg-config
+    - pkgconf
   host:
     - cetmodules
     - libboost-devel
@@ -45,7 +48,7 @@ requirements:
     - libjsonnet
     # required by the python/numba plugin (plugins/python)
     - libffi
-    - python >=3.12
+    - python
     - numpy
     - root_base
     - root_cxx_standard
@@ -57,6 +60,14 @@ requirements:
     - tbb-devel
     - ms-gsl
     - spdlog
+  run_constraints:
+    # phlex's public headers need GCC 15's libstdc++ (std::vector(from_range,
+    # ...) in core/registration_api.hpp), so plugins built against phlex do
+    # too. This keeps an environment that has phlex from resolving to an
+    # older libstdc++ for its compiler.
+    - if: linux
+      then:
+        - libstdcxx-devel_${{ target_platform }} >=15
   run_exports:
     - ${{ pin_subpackage('phlex', upper_bound='x.x') }}
 
@@ -64,6 +75,8 @@ tests:
   - package_contents:
       lib:
         - phlex_core
+      files:
+        - etc/conda/activate.d/phlex_activate.sh
 
 about:
   homepage: https://github.com/Framework-R-D/phlex
