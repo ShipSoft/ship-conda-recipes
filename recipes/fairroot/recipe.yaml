@@ -46,9 +46,11 @@ requirements:
     - ${{ pin_subpackage('fairroot', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libFairTools.so
-      - test -d $PREFIX/include
+  - package_contents:
+      lib:
+        - FairTools
+      files:
+        - include/**
 
 about:
   homepage: http://fairroot.gsi.de

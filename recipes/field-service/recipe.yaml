@@ -2,8 +2,6 @@ context:
   version: "0.6.0"
   # 0.6 requires C++23 (CMake refuses anything lower).
   cxx_standard: "23"
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
 
 recipe:
   name: field-service
@@ -103,12 +101,15 @@ outputs:
           - root_base
           - root_cxx_standard
     tests:
-      - script:
-          - test -f $PREFIX/lib/libSHiPFieldService.${{ shlib_ext }}
-          - test -f $PREFIX/include/SHiP/FieldService/IFieldSource.h
-          - test -f $PREFIX/include/SHiP/FieldService/FieldMap.h
-          - test -f $PREFIX/lib/cmake/SHiPFieldService/SHiPFieldServiceConfig.cmake
-          - test -f $PREFIX/lib/cmake/SHiPFieldService/SHiPFieldServiceTargets.cmake
+      - package_contents:
+          lib:
+            - SHiPFieldService
+          include:
+            - SHiP/FieldService/IFieldSource.h
+            - SHiP/FieldService/FieldMap.h
+          files:
+            - lib/cmake/SHiPFieldService/SHiPFieldServiceConfig.cmake
+            - lib/cmake/SHiPFieldService/SHiPFieldServiceTargets.cmake
 
   - package:
       name: field-service-mapio
@@ -133,10 +134,13 @@ outputs:
           - libboost-devel
           - geant4
     tests:
-      - script:
-          - test -f $PREFIX/lib/libSHiPFieldServiceMapIO.${{ shlib_ext }}
-          - test -f $PREFIX/include/SHiP/FieldService/FieldMapIO.h
-          - test -f $PREFIX/lib/cmake/SHiPFieldService/SHiPFieldServiceMapIOTargets.cmake
+      - package_contents:
+          lib:
+            - SHiPFieldServiceMapIO
+          include:
+            - SHiP/FieldService/FieldMapIO.h
+          files:
+            - lib/cmake/SHiPFieldService/SHiPFieldServiceMapIOTargets.cmake
 
   - package:
       name: field-service-g4
@@ -162,9 +166,11 @@ outputs:
           - root_base
           - root_cxx_standard
     tests:
-      - script:
-          - test -f $PREFIX/include/SHiP/FieldService/G4MagFieldAdapter.h
-          - test -f $PREFIX/lib/cmake/SHiPFieldService/SHiPFieldServiceG4AdapterTargets.cmake
+      - package_contents:
+          include:
+            - SHiP/FieldService/G4MagFieldAdapter.h
+          files:
+            - lib/cmake/SHiPFieldService/SHiPFieldServiceG4AdapterTargets.cmake
 
   - package:
       name: field-service-acts
@@ -194,9 +200,11 @@ outputs:
           - root_base
           - root_cxx_standard
     tests:
-      - script:
-          - test -f $PREFIX/include/SHiP/FieldService/ActsFieldAdapter.h
-          - test -f $PREFIX/lib/cmake/SHiPFieldService/SHiPFieldServiceActsAdapterTargets.cmake
+      - package_contents:
+          include:
+            - SHiP/FieldService/ActsFieldAdapter.h
+          files:
+            - lib/cmake/SHiPFieldService/SHiPFieldServiceActsAdapterTargets.cmake
 
   - package:
       name: field-service-tools
@@ -219,11 +227,13 @@ outputs:
           - geant4
           - mp-units
     tests:
+      - package_contents:
+          bin:
+            - fieldmap_dump
+            - generate_constant_fieldmap
+            - fairship_to_fieldmap
+            - plot_field_map
       - script:
-          - test -f $PREFIX/bin/fieldmap_dump
-          - test -f $PREFIX/bin/generate_constant_fieldmap
-          - test -f $PREFIX/bin/fairship_to_fieldmap
-          - test -f $PREFIX/bin/plot_field_map
           # Round trip through the installed binaries: catches a tool that
           # resolves the wrong libSHiPFieldService at run time.
           - generate_constant_fieldmap smoke.root smoke 0 1 0 -1 1 -1 1 -1 1

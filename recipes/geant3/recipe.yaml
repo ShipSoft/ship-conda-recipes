@@ -32,9 +32,12 @@ requirements:
     - ${{ pin_subpackage('geant3', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libgeant321.so
-      - test ! -e $PREFIX/lib64
+  - package_contents:
+      lib:
+        - geant321
+      files:
+        not_exists:
+          - lib64/**
 
 about:
   homepage: https://vmc-project.github.io

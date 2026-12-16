@@ -1,6 +1,4 @@
 context:
-  # Shared-library suffix, for the tests.
-  shlib_ext: ${{ "dylib" if osx else "so" }}
   version: "0.1"
   # ShipSoft fork of luketpickering/ROOTEGPythia6, which has no releases.
   tag: "v6.28.0-ship2"
@@ -40,8 +38,9 @@ requirements:
     - ${{ pin_subpackage('rootegpythia6', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/lib/libEGPythia6.${{ shlib_ext }}
+  - package_contents:
+      lib:
+        - EGPythia6
 
 about:
   homepage: https://github.com/ShipSoft/ROOTEGPythia6

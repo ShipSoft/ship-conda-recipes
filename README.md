@@ -282,10 +282,11 @@ genie and rootegpythia6 also skip their cxx20 variant on macOS: it only
 serves the linux-64 FairShip stack, and the Amaru packages that link ROOT
 are cxx23.
 
-Library tests use a `shlib_ext` context variable (`dylib` on macOS, `so`
-elsewhere) for ordinary shared libraries. CMake `MODULE` libraries, such as
-the phlex plugins, keep the `.so` suffix on macOS, so their tests don't need
-it.
+Library tests use `rattler-build`'s `package_contents:` (`lib:`) for ordinary
+shared libraries, which resolves `.dylib` on macOS and `.so` on Linux
+automatically (accepting versioned or unprefixed names as well). CMake `MODULE`
+libraries, such as the phlex plugins, keep the `.so` suffix on macOS too, so
+they are listed under `files:` (`lib/lib*.so`).
 
 ### Build conventions and linking checks
 
