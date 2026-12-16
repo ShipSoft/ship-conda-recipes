@@ -8,7 +8,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-    uses: ShipSoft/.github/.github/workflows/config-sync.yml@main
+    uses: ShipSoft/.github/.github/workflows/config-sync.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
     with:
       base: main
     secrets:
