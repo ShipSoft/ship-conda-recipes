@@ -22,7 +22,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     # Contracts backend (MP_UNITS_API_CONTRACTS=MS-GSL in build.sh). ms-gsl
     # is built for every platform we target; gsl-lite only for linux-64.
@@ -48,9 +48,9 @@ tests:
       run:
         - ${{ compiler('cxx') }}
         - cmake
-        - make
+        - ninja
     script:
-      - cmake -S test -B build -DCMAKE_PREFIX_PATH=${PREFIX}
+      - cmake -G Ninja -S test -B build -DCMAKE_PREFIX_PATH=${PREFIX}
       - cmake --build build
       - ./build/mp_units_consumer
 

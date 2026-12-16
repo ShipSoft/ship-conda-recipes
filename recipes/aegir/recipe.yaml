@@ -24,7 +24,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     # The SHiP packages are capped at the next minor, which may break the API
     # while they are 0.x, matching the find_package ranges in CMakeLists.txt.

@@ -283,6 +283,12 @@ elsewhere) for ordinary shared libraries. CMake `MODULE` libraries, such as
 the phlex plugins, keep the `.so` suffix on macOS, so their tests don't need
 it.
 
+### Build conventions and linking checks
+
+- **Ninja generator**: CMake recipes build with `-G Ninja` and depend on
+  `ninja` instead of `make` (only non-CMake builds like `genie` and `photospp`,
+  plus the temporary `recipes/phlex` conda-forge override, keep `make`).
+
 ### ROOT C++ standard variants (`root_cxx_standard` / `root_base`)
 
 conda-forge splits ROOT builds by C++ standard: consumers put `root_base` and
