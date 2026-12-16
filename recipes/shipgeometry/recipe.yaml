@@ -10,10 +10,12 @@ source:
   sha256: 21ed71a00731d3895b81c2ea9e3db389ea59ba45dfc71e8555456a9b9d815465
 
 build:
-  number: 0
+  number: 1
   skip:
     - win
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
@@ -31,8 +33,9 @@ requirements:
     # SHiPGeometryConfig.cmake find_dependency()s it, so consumers need it too
     # and its run_exports carry it to run.
     - mp-units
-    # Logging in the executables only; PRIVATE to them, so build-time only.
+    # Logging in the executables (spdlog headers reference libfmt directly).
     - spdlog
+    - fmt
     # GeoModel consumers need it in host; see "Known upstream workarounds" in
     # the README for the remove-when condition.
     - eigen-abi-devel

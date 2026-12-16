@@ -29,6 +29,7 @@ requirements:
     - root_base
     - root_cxx_standard
     - geant4
+    - clhep
     - geant4-vmc
     - geant3
     - vmc

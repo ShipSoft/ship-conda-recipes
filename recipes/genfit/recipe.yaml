@@ -19,6 +19,8 @@ build:
   skip:
     - target_platform != "linux-64"
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:

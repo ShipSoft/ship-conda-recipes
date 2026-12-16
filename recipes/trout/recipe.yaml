@@ -49,6 +49,7 @@ requirements:
     - root_cxx_standard ==23
     # acts_geometry_provider compiles against Geant4 headers directly.
     - geant4
+    - clhep
     - random123
     - libboost-devel
     - tbb-devel

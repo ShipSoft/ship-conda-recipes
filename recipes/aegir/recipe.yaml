@@ -41,6 +41,7 @@ requirements:
     # the C++20 ROOT build).
     - root_cxx_standard ==23
     - geant4
+    - clhep
     - pythia8 >=8.312
     - random123
     # SHiP::random::PhiloxRng, the generators' per-event RNG.

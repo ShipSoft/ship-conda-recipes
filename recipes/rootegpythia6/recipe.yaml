@@ -17,6 +17,8 @@ build:
     # conda-forge doesn't build ROOT 6.42 for osx-arm64 yet.
     - osx and root_base == "6.42.00"
   script: build.sh
+  dynamic_linking:
+    overlinking_behavior: error
 
 requirements:
   build:
