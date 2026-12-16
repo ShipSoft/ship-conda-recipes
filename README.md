@@ -202,7 +202,8 @@ shannon need 6.42, which only the ship channel has today, and while any of
 our `root_base` builds is on the channel, strict priority hides all of
 conda-forge's. So the 6.40.04 and 6.42.00 builds go together: delete
 `recipes-manual/root` and its table row, delete the ship-channel root_base
-and root builds with the prefix.dev delete API (a UI yank leaves them in
+and root builds with `scripts/delete-channel-builds.py --package root --package root_base`
+(dry-run first, then `--confirm --reindex` with `PREFIX_API_KEY` set; a UI yank leaves them in
 the repodata), then refresh the lockfiles. Consumers need no
 rebuild, since their `root_base` pins accept conda-forge's 6.40.04 and
 6.42.00.
@@ -314,12 +315,13 @@ two keys in their `variants.yaml`:
 
 Because `root_base` is pinned by us rather than tracked to conda-forge, a
 rebuild reproduces the same pin — so the channel-drift check reports it apart
-from genuine stale pins and never bumps `build.number` for it. When conda-forge
-moves past the pin, the check opens a separate `variant-drift` PR advancing it
-across every `variants.yaml` under `recipes/` at once. That PR is a real ROOT upgrade rather than
-a routine refresh, so review it on its own merits. No `build.number` bump
-accompanies it: changing a variant changes the build hash, so the build string
-is new and `--skip-existing` will not skip the rebuild. Every published
+from genuine stale pins and the `recipes` leg never bumps `build.number` for
+it. When conda-forge's pinning moves past the pin, the `variants` leg opens a
+separate `variant-drift` PR advancing it across every `variants.yaml` under
+`recipes/` at once, together with a `build.number` bump so the rebuilt
+packages strictly supersede the old-variant builds instead of tying with them.
+That PR is a real ROOT upgrade rather than a routine refresh, so review it on
+its own merits. Every published
 ROOT-linking recipe carries the pin, rootegpythia6 included: fairship and genie list
 rootegpythia6 in `host:` and pin `root_base` themselves, so a rootegpythia6
 left to float to conda-forge's current ROOT either makes their host env
@@ -366,16 +368,14 @@ it can be dropped.
   ABI lock a SHiP rebuild can't advance, so the drift check skips it.
   *Remove when* conda-forge geomodel-core is rebuilt against the newer
   eigen-abi.
-- **`libboost-devel` pinned in fairroot, outside the variant-drift check**
-  (`recipes/fairroot/variants.yaml`, `IGNORE_VARIANT_DRIFT` in
-  `ci/check-channel-drift.py`): fairship links both fairroot and acts-core, so
-  the two have to use the same libboost. conda-forge acts-core follows
-  conda-forge's libboost migration (1.90), but nothing in fairroot's host
-  limits Boost, so left free it takes the newest libboost on conda-forge
-  instead. The pin follows the migration, so a newer Boost release on
-  conda-forge does not count as drift.
-  *Remove when* fairroot's host has another dependency that pins libboost.
-  Until then, advance the pin when conda-forge's libboost migration moves.
+- **`libboost-devel` pinned globally (`global-variants.yaml`)**: fairship links
+  both fairroot and acts-core, and the Amaru stack links both phlex and
+  acts-core, so all of them have to use the same Boost ABI. conda-forge's
+  acts-core follows conda-forge's libboost migration (`1.90`), while newer
+  unmigrated Boost releases (`1.93`) already appear on conda-forge. Pinning
+  `libboost-devel` in `global-variants.yaml` keeps every Boost-linking recipe
+  aligned with conda-forge's migration. Advance the pin when conda-forge's
+  libboost migration moves.
 - **`nlohmann_json` in `host:`** (same five recipes):
   `GeoModelToolsConfig.cmake` does `find_dependency(nlohmann_json 3.12.0)`,
   but conda-forge geomodel-tools keeps nlohmann_json in host only (no run, no

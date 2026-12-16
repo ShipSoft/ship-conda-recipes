@@ -21,20 +21,18 @@ drift PRs:
 rootegpythia6 hit both halves at once (PRs #169 and #170). This check is what
 catches that at review time, offline and without touching the channel.
 
-The recipe/variants parsing (ci/recipe_parsing.py) is deliberately regex-based
-and stdlib-only so the hook runs in the lint environment; ci/check-channel-drift.py
-shares it.
+The recipe/variants parsing (ci/recipe_parsing.py) uses PyYAML (provided by
+both the lint and drift environments); ci/check-channel-drift.py shares it.
 
 Usage: python ci/check-variant-lockstep.py [recipes-dir]
 """
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
-from recipe_parsing import read_variants, recipe_names
+from recipe_parsing import host_deps, read_variants, recipe_names
 
 # Variant keys held in lockstep across recipes. A key listed here must be
 # pinned by every recipe that (a) is linked by a pinning recipe and (b) names
@@ -59,39 +57,6 @@ def pinned(recipe: Path, key: str) -> list[str]:
 def output_names(recipe: Path) -> set[str]:
     """Every package name a recipe publishes."""
     return set(recipe_names(recipe))
-
-
-def host_deps(recipe: Path) -> set[str]:
-    """Dependency names appearing in any ``host:`` block of a recipe.
-
-    Multi-output recipes have one block per output; they are pooled, since the
-    lockstep applies to the recipe as a whole (one variants.yaml covers all
-    outputs). ``if:``/``then:`` branches are included: a conditional host dep
-    constrains the variant matrix just as an unconditional one does.
-    """
-    deps: set[str] = set()
-    indent = None
-    for line in recipe.read_text().splitlines():
-        if indent is None:
-            m = re.match(r"^(\s*)host:\s*$", line)
-            if m:
-                indent = len(m.group(1))
-            continue
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        if len(line) - len(line.lstrip()) <= indent:
-            indent = None
-            m = re.match(r"^(\s*)host:\s*$", line)
-            if m:
-                indent = len(m.group(1))
-            continue
-        m = re.match(r"^\s*-\s*(?:if:.*|then:.*)?$", line)
-        if m:
-            continue
-        m = re.match(r"^\s*-\s*([A-Za-z0-9._-]+)", line)
-        if m:
-            deps.add(m.group(1))
-    return deps
 
 
 def check(recipes_dir: Path) -> list[str]:
