@@ -29,7 +29,7 @@ requirements:
       then: sysroot_${{ target_platform }} 2.17.*
       else: ${{ stdlib('c') }}
     - cmake
-    - make
+    - ninja
   host:
     # root_base is pinned by variants.yaml, not constrained here: a variant
     # value only substitutes into a dependency listed without a version.
