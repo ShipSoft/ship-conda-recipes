@@ -26,38 +26,47 @@ jobs:
           permission-pull-requests: write
 
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Generate channel snapshot
         run: |
           set -euo pipefail
           channel_url="https://prefix.dev/ship-experiment/stable"
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
           {
             echo "# prefix.dev/ship-experiment/stable channel snapshot"
             for subdir in linux-64 linux-aarch64 osx-arm64 noarch; do
-              # prefix.dev answers 404 for a subdir until its first upload.
-              if [ "$subdir" = linux-aarch64 ] || [ "$subdir" = osx-arm64 ]; then
-                status=$(curl -sSL --retry 3 -o /dev/null -w '%{http_code}' \
-                  "${channel_url}/${subdir}/repodata.json")
-                [ "$status" = "404" ] && continue
+              status=$(curl -sSL --retry 3 -o "$tmp" -w '%{http_code}' \
+                "${channel_url}/${subdir}/repodata.json")
+              # prefix.dev answers 404 for a subdir until its first upload
+              # (osx-arm64 has not had a first upload yet).
+              if [ "$status" = "404" ] && [ "$subdir" = osx-arm64 ]; then
+                continue
               fi
-              repodata=$(curl -fsSL --retry 3 "${channel_url}/${subdir}/repodata.json")
-              count=$(echo "$repodata" | jq '."packages.conda" | length')
+              if [ "$status" != "200" ]; then
+                echo "::error::failed to fetch ${subdir}/repodata.json (HTTP $status)" >&2
+                exit 1
+              fi
+              count=$(jq '((.packages // {}) + (.["packages.conda"] // {})) | length' "$tmp")
               [ "$count" = "0" ] && continue
               echo
               echo "## ${subdir}"
               echo
               echo "| Package | Version | Build | Build number | Uploaded |"
               echo "|---------|---------|-------|--------------|----------|"
-              echo "$repodata" | jq -r '
-                ."packages.conda"
+              jq -r '
+                ((.packages // {}) + (.["packages.conda"] // {}))
                 | to_entries
                 | map(.value)
+                | unique_by([.name, .version, .build])
                 | sort_by(.name, .version, (.build_number // 0))
                 | .[]
                 | ("| \(.name) | \(.version) | `\(.build)` | "
                    + "\(.build_number // 0) | "
                    + "\(((.timestamp // 0) / 1000) | strftime("%Y-%m-%d")) |")
-              '
+              ' "$tmp"
             done
           } > channel-snapshot.md
 
