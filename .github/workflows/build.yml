@@ -26,8 +26,56 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Check build-relevant changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      build: ${{ steps.filter.outputs.build }}
+    steps:
+      - name: Check changed paths
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Non-PR events (push to main, merge queue, manual dispatch) always
+          # run the build matrix.
+          if [[ "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # One line per changed file: its path and, for a rename, its old
+          # path, so that moving a recipe input out of recipes/ still counts.
+          entries=$(gh api --paginate \
+            "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
+            --jq '.[] | "\(.filename)\t\(.previous_filename // "")"')
+          files=$(tr '\t' '\n' <<< "$entries" | sed '/^$/d')
+          # The files endpoint lists at most 3000 files and truncates without
+          # an error, so only trust a skip when every file was listed.
+          listed=$(grep -c '' <<< "$entries")
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.changed_files')
+          if [[ "$listed" -ne "$changed" ]]; then
+            echo "Only $listed of $changed changed files listed; running platform builds."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE '^(recipes/|global-variants\.yaml$|pixi\.(toml|lock)$|\.github/workflows/build\.yml$)' \
+              <<< "$files"; then
+            echo "Build-relevant files changed; running platform builds."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No build-relevant files changed (docs/snapshot/tooling only); skipping platform builds."
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
-    uses: ShipSoft/.github/.github/workflows/rattler-build-and-upload.yml@main
+    needs: [changes]
+    if: needs.changes.outputs.build == 'true'
+    # yamllint disable-line rule:line-length
+    uses: ShipSoft/.github/.github/workflows/rattler-build-and-upload.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
     # Trusted publishing to prefix.dev: no API key is passed, the upload
     # uses this workflow's OIDC token.
     permissions:
@@ -52,7 +100,7 @@ jobs:
     name: All checks passed
     if: always()
     runs-on: ubuntu-latest
-    needs: [build]
+    needs: [changes, build]
     # To list this run's jobs.
     permissions:
       actions: read
@@ -60,10 +108,33 @@ jobs:
       - name: Check status of all jobs
         env:
           GH_TOKEN: ${{ github.token }}
+          ANY_BAD: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SHOULD_BUILD: ${{ needs.changes.outputs.build }}
+          BUILD_RESULT: ${{ needs.build.result }}
         run: |
           set -euo pipefail
-          if [[ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" == "true" ]]; then
-            echo "One or more jobs failed or were cancelled"
+          if [[ "$ANY_BAD" == "true" ]]; then
+            echo "::error::One or more jobs failed or were cancelled"
+            exit 1
+          fi
+          if [[ "$CHANGES_RESULT" != "success" ]]; then
+            echo "::error::Change-detection job did not succeed ($CHANGES_RESULT)"
+            exit 1
+          fi
+          case "$SHOULD_BUILD" in
+            false)
+              echo "No build-relevant files changed; build matrix skipped."
+              exit 0
+              ;;
+            true) ;;
+            *)
+              echo "::error::Unexpected changes.outputs.build value '$SHOULD_BUILD'"
+              exit 1
+              ;;
+          esac
+          if [[ "$BUILD_RESULT" != "success" ]]; then
+            echo "::error::Build job did not succeed ($BUILD_RESULT)"
             exit 1
           fi
 

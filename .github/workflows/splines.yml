@@ -373,8 +373,8 @@ jobs:
             echo "flavours: 12,-12,14,-14,16,-16"
             echo "free-nucleon-targets: 1000010010,1000000010"
             echo "targets: $(echo "$TARGETS" | tr -d '[:space:]')"
-            pixi list -e genie 2>/dev/null \
-              | awk '$1 == "genie" || $1 == "genie-data" {print $1 ": " $2 " " $3}'
+            pixi list -e genie --json \
+              | jq -r '.[] | select(.name == "genie" or .name == "genie-data") | "\(.name): \(.version) \(.build)"'
           } > prebuilt/gxspl-ship.provenance
       - name: Build genie-splines-ship with the merged splines
         env:
