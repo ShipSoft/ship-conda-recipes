@@ -1,7 +1,7 @@
 context:
   # Shared-library suffix, for the tests.
   shlib_ext: ${{ "dylib" if osx else "so" }}
-  version: "0.6.0"
+  version: "0.7.0"
 
 package:
   name: shipdatamodel
@@ -9,15 +9,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/data-model/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 2c5a6af1efc291ec48ace3f262bd20225a7c056941b7723911649b500354113d
-  patches:
-    # Apple's linker rejects -Wl,--no-as-needed in the I/O tests; keep the
-    # dictionary linked with -needed_library instead. Drop at the next
-    # ShipSoft/data-model release.
-    - macos-test-dictionary-link.patch
+  sha256: 4a97e972173aae448950e426f8ca391f4ededa4fc6f0cce7ef965d0b46b8c17b
 
 build:
-  number: 1
+  number: 0
   skip:
     - win
     # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
@@ -48,6 +43,9 @@ tests:
       - test -f $PREFIX/lib/libSHiPDataModel.${{ shlib_ext }}
       - test -f $PREFIX/lib/libSHiPDataModel.rootmap
       - test -f $PREFIX/lib/libSHiPDataModel_rdict.pcm
+      # 0.7.0 adds the job provenance I/O library.
+      - test -f $PREFIX/lib/libSHiPDataModelIO.${{ shlib_ext }}
+      - test -f $PREFIX/include/SHiP/io/Provenance.hpp
       - test -f $PREFIX/lib/cmake/SHiPDataModel/SHiPDataModelConfig.cmake
       - test -f $PREFIX/include/SHiP/MCParticle.hpp
       # 0.6.0 de-stuttered the exported target names. The library file names are
@@ -55,6 +53,7 @@ tests:
       # export names regressed.
       - grep -q "SHiP::DataModel" $PREFIX/lib/cmake/SHiPDataModel/SHiPDataModelTargets.cmake
       - grep -q "SHiP::Units" $PREFIX/lib/cmake/SHiPDataModel/SHiPDataModelTargets.cmake
+      - grep -q "SHiP::DataModelIO" $PREFIX/lib/cmake/SHiPDataModel/SHiPDataModelTargets.cmake
 
 about:
   homepage: https://github.com/ShipSoft/data-model
