@@ -42,18 +42,36 @@ extract_context_version() {
   '
 }
 
+# Reset the top-level build.number to 0: the literal `number: N`, or, for
+# `number: ${{ build_number }}`, the `build_number: N` in the context block.
+# Returns 1 if the recipe has neither form, so the caller can say so.
 reset_top_level_build_number() {
   local recipe=$1
-  awk '
-    /^build:[[:space:]]*$/ { in_build = 1; print; next }
+  local key='number'
+  local block='build'
+  local status
+  if awk '
+    /^build:[[:space:]]*$/ { in_build = 1; next }
     in_build && /^[^[:space:]#]/ { in_build = 0 }
-    in_build && /^[[:space:]]+number:[[:space:]]*[0-9]+([[:space:]]*#.*)?[[:space:]]*$/ {
+    in_build && /^[[:space:]]+number:[[:space:]]*\$\{\{[[:space:]]*build_number[[:space:]]*\}\}/ { found = 1 }
+    END { exit !found }
+  ' "$recipe"; then
+    key='build_number'
+    block='context'
+  fi
+  awk -v block="$block" -v key="$key" '
+    BEGIN { done = 0 }
+    $0 ~ "^" block ":[[:space:]]*$" { in_block = 1; print; next }
+    in_block && /^[^[:space:]#]/ { in_block = 0 }
+    in_block && !done && $0 ~ "^[[:space:]]+" key ":[[:space:]]*[0-9]+([[:space:]]*#.*)?[[:space:]]*$" {
       sub(/[0-9]+/, "0")
-      in_build = 0
+      done = 1
     }
     { print }
-  ' "$recipe" > "$recipe.tmp"
+    END { exit !done }
+  ' "$recipe" > "$recipe.tmp" && status=0 || status=$?
   mv "$recipe.tmp" "$recipe"
+  return "$status"
 }
 
 variant_args=()
@@ -74,8 +92,11 @@ for recipe in "$@"; do
     old_ver=$(git show "origin/${BASE_REF}:${recipe}" 2>/dev/null | extract_context_version || true)
     new_ver=$(extract_context_version < "$recipe" || true)
     if [ -n "$old_ver" ] && [ -n "$new_ver" ] && [ "$old_ver" != "$new_ver" ]; then
-      reset_top_level_build_number "$recipe"
-      echo "[$recipe] version $old_ver -> $new_ver; ensured build.number=0" >&2
+      if reset_top_level_build_number "$recipe"; then
+        echo "[$recipe] version $old_ver -> $new_ver; ensured build.number=0" >&2
+      else
+        echo "[$recipe] version $old_ver -> $new_ver; WARNING: no literal build number to reset, check build.number by hand" >&2
+      fi
     fi
   fi
 
