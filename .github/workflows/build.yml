@@ -49,10 +49,20 @@ jobs:
             echo "build=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          files=$(gh api --paginate \
+          # One line per changed file: its path and, for a rename, its old
+          # path, so that moving a recipe input out of recipes/ still counts.
+          entries=$(gh api --paginate \
             "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100" \
-            --jq '.[].filename')
-          if grep -qE '^(recipes/|global-variants\.yaml$|pixi\.(toml|lock)$|\.github/workflows/build\.yml$)' \
+            --jq '.[] | "\(.filename)\t\(.previous_filename // "")"')
+          files=$(tr '\t' '\n' <<< "$entries" | sed '/^$/d')
+          # The files endpoint lists at most 3000 files and truncates without
+          # an error, so only trust a skip when every file was listed.
+          listed=$(grep -c '' <<< "$entries")
+          changed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.changed_files')
+          if [[ "$listed" -ne "$changed" ]]; then
+            echo "Only $listed of $changed changed files listed; running platform builds."
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          elif grep -qE '^(recipes/|global-variants\.yaml$|pixi\.(toml|lock)$|\.github/workflows/build\.yml$)' \
               <<< "$files"; then
             echo "Build-relevant files changed; running platform builds."
             echo "build=true" >> "$GITHUB_OUTPUT"
