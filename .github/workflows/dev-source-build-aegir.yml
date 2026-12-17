@@ -4,7 +4,7 @@ name: Dev source build — aegir
 # Guide: build aegir's dev environment with shipdatamodel, shipgeometry
 # and shipgeometryservice as pixi source dependencies from sibling
 # checkouts of their main branches. geometry_service also builds against
-# the sibling geometry rather than the ship-channel binary. Complements
+# the sibling timber checkout rather than the ship-channel binary. Complements
 # dev-build-aegir.yml (binary-channel drift signal): this job is the
 # tripwire for pixi / build-backend regressions in the preview pixi-build
 # feature, which is why pixi is pinned here (bump deliberately) while
@@ -25,8 +25,8 @@ on:
         description: 'data-model ref (default: main HEAD)'
         type: string
         default: ''
-      geometry_ref:
-        description: 'Geometry ref (default: main HEAD)'
+      timber_ref:
+        description: 'Timber ref (default: main HEAD)'
         type: string
         default: ''
       geometry_service_ref:
@@ -68,9 +68,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          repository: ShipSoft/Geometry
-          ref: ${{ inputs.geometry_ref || '' }}
-          path: geometry
+          repository: ShipSoft/Timber
+          ref: ${{ inputs.timber_ref || '' }}
+          path: timber
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -89,15 +89,15 @@ jobs:
                  pixi.toml
           rm -f pixi.lock
           grep -A4 '\[feature.dev' pixi.toml
-      - name: Build geometry_service against the sibling geometry
+      - name: Build geometry_service against the sibling timber checkout
         # geometry_service's own manifest takes shipgeometry from the ship
         # channel at build time. That binary pins whatever geomodel-core it
-        # was built against, while ../geometry builds against the newest one
+        # was built against, while ../timber builds against the newest one
         # on conda-forge, so the two source builds end up requiring different
         # geomodel-core versions after every GeoModel release. Point the
         # build-time dependency at the sibling checkout so both agree.
         run: |
-          dep='shipgeometry = { path = "../geometry" }'
+          dep='shipgeometry = { path = "../timber" }'
           sed -i "/^\[package\.host-dependencies\]/,/^\[/ s|^shipgeometry = .*|$dep|" \
             geometry_service/pixi.toml
           grep -A2 '^\[package\.host-dependencies\]' geometry_service/pixi.toml
