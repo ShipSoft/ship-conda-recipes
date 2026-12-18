@@ -9,13 +9,13 @@ root_cxx_standard:
 python:
   - 3.14.* *_cp314
 numpy:
-  - "2"
+  - "2.5.5"
 # Without conda-forge's global pinning the free solve picks incompatible
 # combinations (spdlog 1.10 next to fmt 12). Pin the ABI-relevant packages to
 # what the Amaru stack's lock files use, as recipes-dev/phlex does.
 spdlog:
   - "1.17"
 fmt:
-  - "12"
+  - "12.2.1"
 libboost-devel:
   - "1.90"
