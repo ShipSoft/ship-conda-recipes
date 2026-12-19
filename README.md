@@ -277,10 +277,6 @@ macOS needs two settings, both in `global-variants.yaml` behind `if: osx`:
 - deployment target 13.3 (`c_stdlib_version`). `std::format` of floating-point
   values needs `std::to_chars`, which libc++ only provides from macOS 13.3.
 
-genie and rootegpythia6 also skip their cxx20 variant on macOS: it only
-serves the linux-64 FairShip stack, and the Amaru packages that link ROOT
-are cxx23.
-
 Library tests use a `shlib_ext` context variable (`dylib` on macOS, `so`
 elsewhere) for ordinary shared libraries. CMake `MODULE` libraries, such as
 the phlex plugins, keep the `.so` suffix on macOS, so their tests don't need
@@ -290,15 +286,15 @@ it.
 
 conda-forge splits ROOT builds by C++ standard: consumers put `root_base` and
 the `root_cxx_standard` marker in `host:` and rely on `root_base`'s
-`run_exports`. Most ROOT-linking recipes here build two variants, driven by
-two keys in their `variants.yaml`:
+`run_exports`. Everything here builds against the cxx23 ROOT. Most
+ROOT-linking recipes set that through two keys in their `variants.yaml`:
 
-- `root_cxx_standard` (`"20"` / `"23"`) is a variant key: it is folded into
-  the package hash, constrains the `root_base` build selected in `host:`, and
-  — where the package compiles with an explicit standard — is read by
-  `build.sh` as `$root_cxx_standard`. cxx20 serves consumers of the default
-  ROOT builds (e.g. FairShip); cxx23 serves the phlex/aegir stack (phlex pins
-  `root_cxx_standard ==23`).
+- `root_cxx_standard` (`"23"`) is a variant key: it is folded into the
+  package hash, constrains the `root_base` build selected in `host:`, and,
+  where the package compiles with an explicit standard, is read by
+  `build.sh` as `$root_cxx_standard`. We no longer build cxx20 variants.
+  FairShip itself still supports C++20 (it compiles with whatever standard
+  its ROOT was built with), for the shipdist/CVMFS releases.
 - `root_base` must be pinned explicitly as well. A bare
   `root_base` host spec resolves, under `root_cxx_standard` 23, to the legacy
   pre-cxx-split `root_base` 6.36.06 — that build declares no
@@ -308,8 +304,8 @@ two keys in their `variants.yaml`:
   current. The FairShip stack (fairroot, fairship, geant3, genfit, photospp)
   pins `6.40.04`, because conda-forge's vmc, vgm and geant4-vmc are only built
   against 6.40. The Amaru stack is on our `6.42.00` (shipdatamodel and phlex
-  pin it). genie and rootegpythia6 serve both and list both values, so each
-  is built against each. `recipes-dev/phlex` is not part of the lockstep: it
+  pin it). genie and rootegpythia6 serve both and list both `root_base`
+  values, so each is built against each. `recipes-dev/phlex` is not part of the lockstep: it
   keeps its own series pin (`6.42`), matched to the Amaru stack's lock files.
 
 Because `root_base` is pinned by us rather than tracked to conda-forge, a
@@ -340,9 +336,8 @@ The C++23-only aegir stack (aegir, aegir-genie, field-service, shannon,
 trout) builds a single variant and constrains ROOT in `host:` instead —
 `root_base` plus `root_cxx_standard ==23` — which equally excludes the
 legacy 6.36.06 build. All of them require `>=6.42`.
-rootegpythia6 builds both C++ standards and both ROOT series in
-`variants.yaml`, covering fairship (6.40.04) and genie (both), which link
-against it.
+rootegpythia6 builds both ROOT series in `variants.yaml`, covering fairship
+(6.40.04) and genie (both), which link against it.
 
 ### Known upstream workarounds
 
