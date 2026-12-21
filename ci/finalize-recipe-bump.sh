@@ -49,7 +49,7 @@ reset_top_level_build_number() {
   local recipe=$1
   local key='number'
   local block='build'
-  local status
+  local status=0
   if awk '
     /^build:[[:space:]]*$/ { in_build = 1; next }
     in_build && /^[^[:space:]#]/ { in_build = 0 }
@@ -68,10 +68,17 @@ reset_top_level_build_number() {
       done = 1
     }
     { print }
-    END { exit !done }
-  ' "$recipe" > "$recipe.tmp" && status=0 || status=$?
-  mv "$recipe.tmp" "$recipe"
-  return "$status"
+    END { exit done ? 0 : 3 }
+  ' "$recipe" > "$recipe.tmp" || status=$?
+  case $status in
+    0) mv "$recipe.tmp" "$recipe" || exit 1 ;;
+    3) rm -f "$recipe.tmp"; return 1 ;;
+    *)
+      rm -f "$recipe.tmp"
+      echo "error: could not rewrite $recipe" >&2
+      exit 1
+      ;;
+  esac
 }
 
 variant_args=()
