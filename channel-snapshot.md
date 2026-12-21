@@ -200,6 +200,7 @@
 | fairship | 26.11 | `hd8d5359_8` | 8 | 2026-12-10 |
 | fairship | 26.11 | `h68ed2b0_9` | 9 | 2026-12-11 |
 | fairship | 26.11 | `hd68a315_9` | 9 | 2026-12-11 |
+| fairship | 26.11 | `hd68a315_10` | 10 | 2026-12-19 |
 | field-service | 0.1.0 | `h83dfeff_0` | 0 | 2026-06-19 |
 | field-service | 0.1.0 | `hb9574b7_0` | 0 | 2026-06-19 |
 | field-service | 0.1.0 | `h73f9d4e_1` | 1 | 2026-06-26 |
@@ -233,6 +234,7 @@
 | field-service | 0.6.0 | `h57b4da3_3` | 3 | 2026-11-30 |
 | field-service | 0.6.0 | `hac54dc2_3` | 3 | 2026-11-28 |
 | field-service | 0.6.0 | `ha9761bb_4` | 4 | 2026-12-11 |
+| field-service | 0.6.0 | `h54456c3_5` | 5 | 2026-12-17 |
 | field-service-acts | 0.3.0 | `h9630ee7_0` | 0 | 2026-10-13 |
 | field-service-acts | 0.3.0 | `h9f1fc34_0` | 0 | 2026-10-13 |
 | field-service-acts | 0.4.0 | `h410d9e9_0` | 0 | 2026-10-13 |
@@ -246,6 +248,7 @@
 | field-service-acts | 0.6.0 | `h3d85028_2` | 2 | 2026-11-27 |
 | field-service-acts | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-acts | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
+| field-service-acts | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
 | field-service-core | 0.1.0 | `h0566472_0` | 0 | 2026-06-19 |
 | field-service-core | 0.1.0 | `hc97bc57_0` | 0 | 2026-06-19 |
 | field-service-core | 0.1.0 | `h0566472_1` | 1 | 2026-06-26 |
@@ -278,6 +281,7 @@
 | field-service-core | 0.6.0 | `hefe8986_2` | 2 | 2026-11-27 |
 | field-service-core | 0.6.0 | `hefe8986_3` | 3 | 2026-11-28 |
 | field-service-core | 0.6.0 | `h054f974_4` | 4 | 2026-12-11 |
+| field-service-core | 0.6.0 | `h054f974_5` | 5 | 2026-12-17 |
 | field-service-g4 | 0.1.0 | `hc496693_0` | 0 | 2026-06-19 |
 | field-service-g4 | 0.1.0 | `hf4ec559_0` | 0 | 2026-06-19 |
 | field-service-g4 | 0.1.0 | `h798224f_1` | 1 | 2026-06-26 |
@@ -310,6 +314,7 @@
 | field-service-g4 | 0.6.0 | `h3d85028_2` | 2 | 2026-11-27 |
 | field-service-g4 | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-g4 | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
+| field-service-g4 | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
 | field-service-mapio | 0.2.0 | `h4c13c63_0` | 0 | 2026-10-01 |
 | field-service-mapio | 0.2.0 | `h7ffe25b_0` | 0 | 2026-10-01 |
 | field-service-mapio | 0.3.0 | `h9630ee7_0` | 0 | 2026-10-13 |
@@ -325,6 +330,7 @@
 | field-service-mapio | 0.6.0 | `h3d85028_2` | 2 | 2026-11-27 |
 | field-service-mapio | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-mapio | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
+| field-service-mapio | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
 | field-service-tools | 0.1.0 | `hc496693_0` | 0 | 2026-06-19 |
 | field-service-tools | 0.1.0 | `hf4ec559_0` | 0 | 2026-06-19 |
 | field-service-tools | 0.1.0 | `h798224f_1` | 1 | 2026-06-26 |
@@ -357,6 +363,7 @@
 | field-service-tools | 0.6.0 | `h84966aa_2` | 2 | 2026-11-27 |
 | field-service-tools | 0.6.0 | `h15bb0b8_3` | 3 | 2026-11-28 |
 | field-service-tools | 0.6.0 | `h6e624f2_4` | 4 | 2026-12-11 |
+| field-service-tools | 0.6.0 | `hc753a20_5` | 5 | 2026-12-17 |
 | geant3 | 4.5 | `hb0f4dca_4` | 4 | 2026-06-13 |
 | geant3 | 4.5 | `hb0f4dca_5` | 5 | 2026-06-14 |
 | geant3 | 4.5 | `hb0f4dca_6` | 6 | 2026-06-26 |
@@ -606,6 +613,8 @@
 | shipdatamodel | 0.6.0 | `h536c456_1` | 1 | 2026-11-27 |
 | shipdatamodel | 0.6.0 | `h88d25f5_1` | 1 | 2026-10-17 |
 | shipdatamodel | 0.6.0 | `hf8c02e6_1` | 1 | 2026-11-27 |
+| shipdatamodel | 0.7.0 | `h536c456_0` | 0 | 2026-12-17 |
+| shipdatamodel | 0.7.0 | `hf8c02e6_0` | 0 | 2026-12-17 |
 | shipgeometry | 0.1.0 | `hb0f4dca_0` | 0 | 2026-06-05 |
 | shipgeometry | 0.1.0 | `hb0f4dca_1` | 1 | 2026-06-05 |
 | shipgeometry | 0.1.0 | `hb0f4dca_2` | 2 | 2026-06-10 |
@@ -692,6 +701,7 @@
 | field-service | 0.6.0 | `hd0ed019_3` | 3 | 2026-11-30 |
 | field-service | 0.6.0 | `hef29d95_3` | 3 | 2026-11-28 |
 | field-service | 0.6.0 | `h1d8d1a5_4` | 4 | 2026-12-11 |
+| field-service | 0.6.0 | `h20adb9f_5` | 5 | 2026-12-17 |
 | field-service-acts | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-acts | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-acts | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -701,6 +711,7 @@
 | field-service-acts | 0.6.0 | `hb3c5169_2` | 2 | 2026-11-27 |
 | field-service-acts | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-acts | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
+| field-service-acts | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
 | field-service-core | 0.4.0 | `h1acc638_1` | 1 | 2026-10-17 |
 | field-service-core | 0.4.0 | `he694b7a_1` | 1 | 2026-10-17 |
 | field-service-core | 0.5.0 | `h1acc638_0` | 0 | 2026-10-21 |
@@ -710,6 +721,7 @@
 | field-service-core | 0.6.0 | `h91f2790_2` | 2 | 2026-11-27 |
 | field-service-core | 0.6.0 | `h91f2790_3` | 3 | 2026-11-28 |
 | field-service-core | 0.6.0 | `h1e6e18b_4` | 4 | 2026-12-11 |
+| field-service-core | 0.6.0 | `h1e6e18b_5` | 5 | 2026-12-17 |
 | field-service-g4 | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-g4 | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-g4 | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -719,6 +731,7 @@
 | field-service-g4 | 0.6.0 | `hb3c5169_2` | 2 | 2026-11-27 |
 | field-service-g4 | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-g4 | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
+| field-service-g4 | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
 | field-service-mapio | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-mapio | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-mapio | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -728,6 +741,7 @@
 | field-service-mapio | 0.6.0 | `hb3c5169_2` | 2 | 2026-11-27 |
 | field-service-mapio | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-mapio | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
+| field-service-mapio | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
 | field-service-tools | 0.4.0 | `h8eaf479_1` | 1 | 2026-10-17 |
 | field-service-tools | 0.4.0 | `hc1a24e0_1` | 1 | 2026-10-17 |
 | field-service-tools | 0.5.0 | `ha017585_0` | 0 | 2026-10-21 |
@@ -737,6 +751,7 @@
 | field-service-tools | 0.6.0 | `he503108_2` | 2 | 2026-11-27 |
 | field-service-tools | 0.6.0 | `hf025fb5_3` | 3 | 2026-11-28 |
 | field-service-tools | 0.6.0 | `h9425fe6_4` | 4 | 2026-12-11 |
+| field-service-tools | 0.6.0 | `h4b47d4f_5` | 5 | 2026-12-17 |
 | genie | 3.06.02 | `pythia6_5932b76_10` | 10 | 2026-10-17 |
 | genie | 3.06.02 | `pythia6_fbe428a_10` | 10 | 2026-10-17 |
 | genie | 3.06.02 | `pythia8_1d2b347_10` | 10 | 2026-10-17 |
@@ -796,6 +811,8 @@
 | shipdatamodel | 0.6.0 | `h1acc638_1` | 1 | 2026-10-17 |
 | shipdatamodel | 0.6.0 | `h1fb7882_1` | 1 | 2026-11-27 |
 | shipdatamodel | 0.6.0 | `he694b7a_1` | 1 | 2026-10-17 |
+| shipdatamodel | 0.7.0 | `h0f831da_0` | 0 | 2026-12-17 |
+| shipdatamodel | 0.7.0 | `h1fb7882_0` | 0 | 2026-12-17 |
 | shipgeometry | 0.2.1 | `h300e7cd_5` | 5 | 2026-10-17 |
 | shipgeometry | 0.3.0 | `h300e7cd_0` | 0 | 2026-10-20 |
 | shipgeometry | 0.3.0 | `h300e7cd_1` | 1 | 2026-11-02 |
@@ -819,6 +836,18 @@
 | trout | 0.4.0 | `h91f2790_2` | 2 | 2026-11-28 |
 | trout | 0.4.0 | `h91f2790_3` | 3 | 2026-11-30 |
 | trout | 0.4.0 | `h1e6e18b_4` | 4 | 2026-12-11 |
+
+## osx-arm64
+
+| Package | Version | Build | Build number | Uploaded |
+|---------|---------|-------|--------------|----------|
+| genie | 3.06.02 | `pythia6_81632e4_12` | 12 | 2026-12-15 |
+| genie | 3.06.02 | `pythia8_5ed051b_12` | 12 | 2026-12-15 |
+| mp-units | 2.5.0 | `h3d48270_6` | 6 | 2026-12-15 |
+| pythia6 | 6.4.28 | `h490a565_10` | 10 | 2026-12-15 |
+| rootegpythia6 | 0.1 | `h43925a7_13` | 13 | 2026-12-15 |
+| shipgeometry | 0.3.0 | `h3d48270_1` | 1 | 2026-12-15 |
+| shipgeometryservice | 0.6.0 | `h562394b_6` | 6 | 2026-12-15 |
 
 ## noarch
 
