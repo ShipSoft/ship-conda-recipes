@@ -606,6 +606,12 @@ class VariantPinTest(_TempRecipes):
         self.assertEqual(
             drift.detect_variant_drift(pins, {"libboost-devel": "1.92.0"}), [])
 
+    def test_pin_with_build_selector_is_not_variant_drift(self):
+        self.simple("phlex", "python:\n  - 3.14.* *_cp314\n")
+        pins, _ = drift.variant_pins()
+        self.assertEqual(pins["python"][0], "3.14.* *_cp314")
+        self.assertEqual(drift.detect_variant_drift(pins, {"python": "3.15.2"}), [])
+
     def test_bump_variants_rewrites_every_recipe_and_keeps_quoting(self):
         a = self.simple("alpha", ROOT_PIN)
         b = self.simple("beta", ROOT_PIN)
