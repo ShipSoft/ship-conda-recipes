@@ -46,7 +46,7 @@ def pinned(recipe: Path, key: str) -> list[str]:
     """The values ``recipe`` builds ``key`` at, or [] if it leaves it free.
 
     Usually that is a single pin. A producer that serves consumers on two
-    series (6.40.04 for the FairShip stack, 6.42.00 for the Amaru stack) lists
+    series (6.40.06 for the FairShip stack, 6.42.02 for the Amaru stack) lists
     both and builds each; a consumer then needs every value it pins to be
     among its producers' values.
     """
