@@ -3,4 +3,4 @@
 root_cxx_standard:
   - "23"
 root_base:
-  - "6.40.04"
+  - "6.40.06"

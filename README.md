@@ -29,10 +29,8 @@ explains how to [add a recipe](https://shipsoft.github.io/Documentation/packagin
 | mp-units | Yes (conda-forge feedstock) |
 | npdb-client | No (SHiP-specific, split recipe with `python-npdb-client`) |
 | photospp | Yes |
-| phlex | Temporary (conda-forge has no ROOT 6.42, see below) |
 | pythia6 | No (ShipSoft fork) |
 | random123 | Yes (conda-forge feedstock) |
-| root | Temporary (conda-forge has no ROOT 6.42, see below) |
 | rootegpythia6 | No (niche) |
 | shannon | No (SHiP-specific) |
 | ship-ci-metrics | No (SHiP-specific) |
@@ -46,11 +44,9 @@ explains how to [add a recipe](https://shipsoft.github.io/Documentation/packagin
 ### Dependency graph
 
 Solid arrows point from a package to its host or run requirements; dotted
-arrows mark tools only used to build it. Dashed nodes come from conda-forge
-(ROOT is currently overridden here, see [Temporary
-overrides](#temporary-overrides-of-conda-forge)). An arrow is left out when
-another path already implies it: trout links ROOT directly, for example, but
-reaches it through shipdatamodel too. genie comes in a pythia6 and a pythia8
+arrows mark tools only used to build it. Dashed nodes come from conda-forge.
+An arrow is left out when another path already implies it: trout links ROOT
+directly, for example, but reaches it through shipdatamodel too. genie comes in a pythia6 and a pythia8
 build; only the pythia6 one needs rootegpythia6. ganga, ship-ci-metrics and
 npdb-client don't depend on anything here and aren't shown.
 
@@ -117,95 +113,15 @@ Previously packaged here, now consumed directly from conda-forge:
 - [GeoModel](https://github.com/conda-forge/geomodel-feedstock)
 - [geant4-vmc](https://github.com/conda-forge/geant4-vmc-feedstock)
 
-### Temporary overrides of conda-forge
+### Pythia 8 version
 
-conda-forge ships these, but too old for SHiP. The recipes are copies of the
-conda-forge feedstocks with as few changes as possible, and they go away once
-conda-forge catches up.
-
-- **phlex 0.4.3** (`recipes/phlex`, linux-64 and linux-aarch64): the
-  feedstock's recipe at `b62502c`, with `stdlib('c')` replaced by the sysroot
-  convention below and a one-line patch for ROOT 6.42's deprecated
-  `RVersion.h` (fatal under phlex's `-Werror`), built against our ROOT 6.42.00 (cxx23, Python 3.14) so
-  the Amaru stack can move to 6.42. conda-forge can't build that until it has
-  ROOT 6.42. `variants.yaml` pins spdlog, fmt and libboost-devel to the Amaru
-  lock files' versions, because the free solve picks incompatible ones without
-  conda-forge's global pinning. Only the latest phlex is built: with strict
-  channel priority this hides conda-forge's phlex on both platforms, so an
-  environment still on ROOT 6.40 can no longer solve a phlex. Drop it once
-  conda-forge has phlex built against ROOT 6.42.
-- **root 6.42.00** (`recipes-manual/root`, linux-64 and linux-aarch64; 6.40.04
-  also on the channel): root-feedstock's recipe at `fedfe95`, moved to 6.42.00
-  ahead of conda-forge and built against conda-forge's pythia8 8.318. The
-  `EGPythia8` C++ module embeds the Pythia 8 headers ROOT was built with, so
-  each build only works with that pythia8 release. Against 8.318, an 8.312
-  build's `libEGPythia8` fails to load (missing
-  `Pythia8::HadronLevel::moreDecays`), and cling, which takes the Pythia8
-  declarations from the module, makes PyROOT read Pythia8 members at the old
-  offsets: `particleData.m0(211)` returns 0.0. `variants/` holds the
-  feedstock's `.ci_support` files with `pythia8` set to 8.318 (and the smithy-only
-  `channel_sources`/`channel_targets` dropped, which clash with `--channel`); the recipe
-  adds `test_egpythia8.py`, which checks that cling's Pythia8 view matches
-  the library. The build is too big for GitHub runners. Run `pixi run
-  build-root` on a large linux-64 build machine and upload `output/` by hand.
-  linux-aarch64 is cross-compiled there, through the feedstock's own
-  cross-compilation path (the one conda-forge uses for ppc64le). Its tests
-  need qemu-user registered with binfmt_misc and `QEMU_LD_PREFIX` set to an
-  aarch64 glibc sysroot (from `sysroot_linux-aarch64`). Without them, set
-  `NO_TEST=1`. The recipe isn't under `recipes/`, so `build-all` and CI skip
-  it.
-
-  6.42 moves cling to LLVM 22. The build takes conda-forge's `clangdev`
-  22.1.8 `root_64200` builds, which carry ROOT's patches
-  ([clangdev-feedstock#517](https://github.com/conda-forge/clangdev-feedstock/pull/517)).
-  Only the build needs clangdev: `root_base` links clang statically and
-  depends on conda-forge's unpatched `libllvm22` at runtime.
-
-  Of the feedstock's patches, 0005, 0006, 0014, 0015 and 0017 are upstream in
-  6.42 and have been dropped; 0003, 0004, 0007 and 0011 have been rebased.
-  `build_root.sh` gains three 6.42 changes. civetweb, JSROOT and MathJax are
-  no longer bundled, so it enables their builtins (civetweb isn't on
-  conda-forge, and without JSROOT the web GUI loads it from root.cern at
-  runtime). When cross-compiling, it first builds a native `cppinterop-tblgen`
-  and passes it as `CPPINTEROP_TABLEGEN_EXE`, because CppInterOp otherwise
-  calls the tool by bare name in builds that count as cross-compiling. Both
-  versions also set `check_connection=OFF`: the configure-time probe fetches a
-  file from root.cern that now answers 403, while the downloads themselves come
-  from lcgpackages.
-
-  Strict channel priority hides all of conda-forge's builds of `root_base`
-  and `root` on every platform where we upload one, so a missing variant
-  makes a solve fail instead of falling back. `variants/` holds only the
-  variants SHiP uses: Python 3.13 with both C++ standards (FairShip) and
-  Python 3.14 with C++23 (the aegir stack) on linux-64, and Python 3.14 with
-  both C++ standards on linux-aarch64 (the aegir stack, plus genie and
-  rootegpythia6, which CI builds in both standards). Add a variant file
-  before a consumer moves to another Python. The 6.40.04 builds stay on the
-  channel for the consumers that still pin it: all eight feedstock variants
-  on linux-64, and the two aarch64 ones. Don't upload the noarch
-  `root_cxx_standard` marker: it is identical to conda-forge's and would
-  shadow it on every platform. That also means a ROOT upgrade
-  (`variant-drift` PR) needs this rebuilt at the new version first.
-  osx-arm64 uses conda-forge's ROOT, which there stops at 6.40.04.
-
-Pythia doesn't keep ABI between releases. conda-forge's pythia8 pins its
-run_export to the release (`>=8.318,<8.319.0a0`), and every package here that
-links pythia8 is built against conda-forge's, so it keeps 8.318 at runtime.
-When conda-forge moves to a new release, rebuild ROOT by hand (`pixi run
-build-root`) first, then bump `build.number` in every recipe with `pythia8`
-in `host:`.
-
-The ship channel comes first and solves use strict channel priority. ROOT
-has to wait until conda-forge ships 6.42, with its 6.40.04 and 6.42 builds
-linking the same pythia8 as ours. phlex, shipdatamodel, field-service and
-shannon need 6.42, which only the ship channel has today, and while any of
-our `root_base` builds is on the channel, strict priority hides all of
-conda-forge's. So the 6.40.04 and 6.42.00 builds go together: delete
-`recipes-manual/root` and its table row, delete the ship-channel root_base
-and root builds with the prefix.dev delete API (a UI yank leaves them in
-the repodata), then refresh the lockfiles. Consumers need no
-rebuild, since their `root_base` pins accept conda-forge's 6.40.04 and
-6.42.00.
+Pythia doesn't keep ABI between releases, and ROOT's `EGPythia8` C++ module
+embeds the Pythia 8 headers ROOT was built with, so a ROOT build only works
+with that pythia8 release. conda-forge's pythia8 pins its run_export to the
+release (`>=8.318,<8.319.0a0`), and every package here that links pythia8 is
+built against conda-forge's, so it keeps 8.318 at runtime. When conda-forge
+moves to a new release, wait for root-feedstock to rebuild against it, then
+bump `build.number` in every recipe with `pythia8` in `host:`.
 
 ## Recipe conventions
 
@@ -246,12 +162,11 @@ linux-aarch64: aegir, aegir-genie, shannon, trout, shipdatamodel,
 shipgeometry, shipgeometryservice, field-service, mp-units, and the GENIE
 chain (genie, pythia6, rootegpythia6). osx-arm64 gets the part of the stack
 that doesn't need ROOT 6.42: shipgeometry, shipgeometryservice, mp-units,
-ship-random and the GENIE chain on ROOT 6.40.04. conda-forge doesn't build
-ROOT 6.42 for osx-arm64 yet, so aegir, aegir-genie, shannon, trout, phlex,
-shipdatamodel and field-service skip osx for now, as do the 6.42.00 variants
-of genie and rootegpythia6. `nightly-main.yml` marks shipdatamodel and
-field-service `no_osx` for the same reason. Drop the skips and the `no_osx`
-flags once conda-forge has ROOT 6.42 there. `build.yml` runs one native job
+ship-random and the GENIE chain on ROOT 6.40.06. aegir, aegir-genie, shannon,
+trout, shipdatamodel and field-service skip osx for now, as do the
+6.42.02 variants of genie and rootegpythia6, and `nightly-main.yml` marks
+shipdatamodel and field-service `no_osx`. conda-forge now builds ROOT 6.42
+for osx-arm64, so the skips and the `no_osx` flags can go. `build.yml` runs one native job
 per platform (`platforms` in the shared rattler-build workflow),
 `nightly-main.yml` does the same for each library, and the aegir dev builds
 run on the Linux runners.
@@ -302,11 +217,12 @@ ROOT-linking recipes set that through two keys in their `variants.yaml`:
   and the solver prefers it. Pinning keeps every recipe on the same ROOT
   series, as conda-forge's global `root_base` pin does. Two series are
   current. The FairShip stack (fairroot, fairship, geant3, genfit, photospp)
-  pins `6.40.04`, because conda-forge's vmc, vgm and geant4-vmc are only built
-  against 6.40. The Amaru stack is on our `6.42.00` (shipdatamodel and phlex
-  pin it). genie and rootegpythia6 serve both and list both `root_base`
-  values, so each is built against each. `recipes-dev/phlex` is not part of the lockstep: it
-  keeps its own series pin (`6.42`), matched to the Amaru stack's lock files.
+  pins `6.40.06`; conda-forge's vmc, vgm and geant4-vmc also have 6.42 builds,
+  so it can move when FairShip is ready. The Amaru stack is on `6.42.02`
+  (shipdatamodel pins it), which conda-forge builds for C++23 only. genie and
+  rootegpythia6 serve both and list both `root_base` values, so each is built
+  against each. `recipes-dev/phlex` is not part of the lockstep: it keeps its
+  own series pin (`6.42`), matched to the Amaru stack's lock files.
 
 Because `root_base` is pinned by us rather than tracked to conda-forge, a
 rebuild reproduces the same pin — so the channel-drift check reports it apart
@@ -324,8 +240,8 @@ channel. `ci/check-variant-lockstep.py` enforces that at review time: every
 `root_base` value a recipe pins must be among the values of each ROOT-linking
 recipe in its `host:`. It runs as a prek hook and needs no network access.
 While genie and rootegpythia6 list two values, the channel-drift check treats
-`root_base` as a build matrix and opens no `variant-drift` PR for it; ROOT
-upgrades go through `recipes-manual/root` first anyway.
+`root_base` as a build matrix and opens no `variant-drift` PR for it, so
+move both series by hand when conda-forge's root_base migrations do.
 
 For packages whose upstream build system sets no explicit C++ standard
 (photospp's autotools, GENIE's perl configure — both inherit ROOT's standard
@@ -337,7 +253,7 @@ trout) builds a single variant and constrains ROOT in `host:` instead —
 `root_base` plus `root_cxx_standard ==23` — which equally excludes the
 legacy 6.36.06 build. All of them require `>=6.42`.
 rootegpythia6 builds both ROOT series in `variants.yaml`, covering fairship
-(6.40.04) and genie (both), which link against it.
+(6.40.06) and genie (both), which link against it.
 
 ### Known upstream workarounds
 

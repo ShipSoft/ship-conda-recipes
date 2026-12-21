@@ -3,7 +3,7 @@
 root_cxx_standard:
   - "23"
 root_base:
-  - "6.40.04"
+  - "6.40.06"
 # Nothing else in fairroot's host constrains Boost, so without this the solve
 # takes conda-forge's newest libboost, ahead of the migration conda-forge's
 # acts-core follows. fairship links both, so they have to agree. Advance with
