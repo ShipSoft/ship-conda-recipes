@@ -101,55 +101,24 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     needs: [changes, build]
-    # To list this run's jobs.
     permissions:
-      actions: read
+      actions: read  # check-jobs lists this run's jobs
     steps:
-      - name: Check status of all jobs
+      - uses: ShipSoft/.github/actions/check-jobs@a5d5f3ba59c2e79bf2ce6d4f55bb38dae9ea3b4e  # main
+        with:
+          needs: ${{ toJSON(needs) }}
+      # check-jobs passes skipped jobs, so check that the build ran when
+      # build-relevant files changed.
+      - name: Check the build ran if it had to
         env:
-          GH_TOKEN: ${{ github.token }}
-          ANY_BAD: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-          CHANGES_RESULT: ${{ needs.changes.result }}
           SHOULD_BUILD: ${{ needs.changes.outputs.build }}
           BUILD_RESULT: ${{ needs.build.result }}
         run: |
-          set -euo pipefail
-          if [[ "$ANY_BAD" == "true" ]]; then
-            echo "::error::One or more jobs failed or were cancelled"
-            exit 1
-          fi
-          if [[ "$CHANGES_RESULT" != "success" ]]; then
-            echo "::error::Change-detection job did not succeed ($CHANGES_RESULT)"
-            exit 1
-          fi
-          case "$SHOULD_BUILD" in
-            false)
-              echo "No build-relevant files changed; build matrix skipped."
-              exit 0
-              ;;
-            true) ;;
+          case "$SHOULD_BUILD/$BUILD_RESULT" in
+            false/*) echo "No build-relevant files changed; build matrix skipped." ;;
+            true/success) ;;
             *)
-              echo "::error::Unexpected changes.outputs.build value '$SHOULD_BUILD'"
+              echo "::error::Build should have run (build='$SHOULD_BUILD'), result '$BUILD_RESULT'"
               exit 1
               ;;
           esac
-          if [[ "$BUILD_RESULT" != "success" ]]; then
-            echo "::error::Build job did not succeed ($BUILD_RESULT)"
-            exit 1
-          fi
-
-          # needs.build.result rolls up the reusable workflow's per-platform
-          # jobs, and a cancelled one (e.g. no runner picked it up) still
-          # reports success there. Check each of them in this attempt.
-          jobs=$(gh api --paginate \
-            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.name | startswith("build / ")) | "\(.conclusion)\t\(.name)"')
-          if [[ -z "$jobs" ]]; then
-            echo "::error::No build jobs found in this run"
-            exit 1
-          fi
-          echo "$jobs"
-          if awk -F'\t' '$1 != "success" && $1 != "skipped" { bad = 1 } END { exit !bad }' <<< "$jobs"; then
-            echo "::error::One or more build jobs did not succeed"
-            exit 1
-          fi
