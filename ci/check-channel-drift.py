@@ -450,6 +450,11 @@ def detect_variant_drift(
         latest = cf.get(key)
         if not latest:  # not a conda-forge package (e.g. genie_hadronization)
             continue
+        # A value with a build selector (``3.14.* *_cp314``) chooses an
+        # interpreter or ABI. It is not a version to advance, and Version()
+        # cannot parse it.
+        if len(value.split()) > 1:
+            continue
         if vcmp(latest, value) > 0:
             rows.append((key, value, latest, recipes))
     return rows
