@@ -15,9 +15,14 @@ source:
     # Apple's linker rejects; link the subsystems with -undefined
     # dynamic_lookup on macOS. Drop at the next ShipSoft/Geometry release.
     - macos-subsystem-link.patch
+    # registry() was inline, and with conda-forge's -fvisibility-inlines-hidden
+    # every subsystem dylib on macOS kept a private copy, so no subsystem
+    # reached the registry assembleGeometry() reads. Drop at the next release
+    # (ShipSoft/Geometry#184).
+    - single-subsystem-registry.patch
 
 build:
-  number: 1
+  number: 2
   skip:
     - win
   script: build.sh
@@ -77,6 +82,10 @@ tests:
       # Exported target names, which no file test would notice regressing.
       - grep -q "SHiP::Geometry" $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryTargets.cmake
       - grep -q "SHiP::GeometryCavern" $PREFIX/lib/cmake/SHiPGeometry/SHiPGeometryTargets.cmake
+      # Assembles the detector from the registered subsystems, so it fails if
+      # the subsystem libraries don't register where assembleGeometry() looks.
+      - build_geometry -o ship_geometry.db
+      - test -s ship_geometry.db
 
 about:
   homepage: https://github.com/ShipSoft/Geometry
