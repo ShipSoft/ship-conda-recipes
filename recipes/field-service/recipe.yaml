@@ -1,5 +1,5 @@
 context:
-  version: "0.6.0"
+  version: "0.6.1"
   # 0.6 requires C++23 (CMake refuses anything lower).
   cxx_standard: "23"
   # Shared-library suffix, for the tests.
@@ -11,7 +11,7 @@ recipe:
 
 source:
   - url: https://github.com/ShipSoft/field_service/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: 91a90e0bb37b3170b3e22de5c7a3792b63111efeb8f21a3dc99558bcc95b1388
+    sha256: 14461c5161a170244237c5ae1c2f1a07c46be358c6ecf3aa43f28247154472af
   # covfie is FetchContent'd by upstream CMake; vendor it so the build
   # stays offline. Pinned to the same tag the CMakeLists.txt uses.
   - url: https://github.com/acts-project/covfie/archive/refs/tags/v0.16.0.tar.gz
@@ -19,7 +19,7 @@ source:
     target_directory: covfie_src
 
 build:
-  number: 5
+  number: 0
   skip:
     # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
     - osx
