@@ -115,13 +115,17 @@ Previously packaged here, now consumed directly from conda-forge:
 
 ### Pythia 8 version
 
-Pythia doesn't keep ABI between releases, and ROOT's `EGPythia8` C++ module
-embeds the Pythia 8 headers ROOT was built with, so a ROOT build only works
-with that pythia8 release. conda-forge's pythia8 pins its run_export to the
-release (`>=8.318,<8.319.0a0`), and every package here that links pythia8 is
-built against conda-forge's, so it keeps 8.318 at runtime. When conda-forge
-moves to a new release, wait for root-feedstock to rebuild against it, then
-bump `build.number` in every recipe with `pythia8` in `host:`.
+Pythia doesn't keep ABI between releases. conda-forge's pythia8 pins its
+run_export to the release (`>=8.318,<8.319.0a0`), and every package here that
+links pythia8 is built against conda-forge's, so it keeps 8.318 at runtime.
+When conda-forge moves to a new release, wait for root-feedstock to rebuild
+against it, then bump `build.number` in every recipe with `pythia8` in
+`host:`.
+
+ROOT 6.40's `EGPythia8` C++ module embeds the Pythia 8 headers ROOT was built
+with, so PyROOT reads wrong values with any other release. From 6.42.02,
+`TPythia8.h` only forward-declares `Pythia8::Pythia`: code that uses the
+Pythia object has to include `Pythia8/Pythia.h` itself.
 
 ## Recipe conventions
 
