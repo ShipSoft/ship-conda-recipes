@@ -6,7 +6,7 @@ on:
       - "**/pixi.lock"
 jobs:
   diff:
-    uses: ShipSoft/.github/.github/workflows/pixi-lock-diff.yml@main
+    uses: ShipSoft/.github/.github/workflows/pixi-lock-diff.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
     permissions:
       contents: read
       pull-requests: write
