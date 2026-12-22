@@ -74,7 +74,7 @@ flowchart TD
     field-service --> Geant4
     field-service --> shipdatamodel
     shipgeometryservice --> Geant4
-    shipgeometryservice --> shipgeometry
+    shipgeometryservice --> GeoModel
     shipgeometry --> GeoModel
     shipgeometry --> mp-units
     shipdatamodel --> mp-units
@@ -371,7 +371,7 @@ it can be dropped.
   conda-forge does not count as drift.
   *Remove when* fairroot's host has another dependency that pins libboost.
   Until then, advance the pin when conda-forge's libboost migration moves.
-- **`nlohmann_json` in `host:`** (aegir, aegir-genie, shipgeometryservice,
+- **`nlohmann_json` in `host:`** (aegir, aegir-genie, field-service,
   trout):
   `GeoModelToolsConfig.cmake` does `find_dependency(nlohmann_json 3.12.0)`,
   but conda-forge geomodel-tools keeps nlohmann_json in host only (no run, no
