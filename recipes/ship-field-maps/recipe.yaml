@@ -4,6 +4,9 @@ context:
   # the release's share/field/placements.json.
   fairship_commit: 01466dcceb1e4917e460ae221fe03afc46357367
   fairship_media: https://media.githubusercontent.com/media/ShipSoft/FairShip
+  # shipgeometry minor version the placements are for; must match
+  # geometry.version in the release's share/field/placements.json.
+  geometry_version: "0.4"
 
 package:
   name: ship-field-maps
@@ -38,11 +41,22 @@ requirements:
     # which build_maps.py uses to record each map's FairShip URL.
     - field-service-tools >=0.5.0
     - python >=3.11
+  # The placements are positions in one shipgeometry minor version and are
+  # wrong in any other, so the maps can't be installed next to another one.
+  run_constraints:
+    - shipgeometry ${{ geometry_version }}.*
 
 tests:
   - script:
       - test -f $PREFIX/share/field/placements.json
       - test -f $PREFIX/share/field/field_maps.libsonnet
+      # The constraint on shipgeometry is for the geometry the placements
+      # record.
+      - >-
+        python -c "import json, sys;
+        v = json.load(open(sys.argv[1]))['geometry']['version'];
+        sys.exit(not v.startswith('${{ geometry_version }}.'))"
+        $PREFIX/share/field/placements.json
       - fieldmap_dump $PREFIX/share/field/muon_shield_TRY_2026.root
       - fieldmap_dump $PREFIX/share/field/spectrometer_V21_2455.root
       - echo "0 0 0" | fieldmap_dump $PREFIX/share/field/spectrometer_V21_2455.root spectrometer_V21_2455
@@ -53,6 +67,7 @@ tests:
     requirements:
       run:
         - field-service-tools >=0.4.0
+        - python
 
 about:
   homepage: https://github.com/ShipSoft/field_maps
