@@ -8,7 +8,7 @@ package:
   version: ${{ version }}
 
 source:
-  url: https://github.com/ShipSoft/Geometry/archive/refs/tags/v${{ version }}.tar.gz
+  url: https://github.com/ShipSoft/Timber/archive/refs/tags/v${{ version }}.tar.gz
   sha256: 35da251ad43852906f663dfcb8802ff8dc9b5a142916d01e1640af2d833d2252
   patches:
     # Subsystem libraries and ship_geometry depend on each other, which
@@ -88,8 +88,8 @@ tests:
       - test -s ship_geometry.db
 
 about:
-  homepage: https://github.com/ShipSoft/Geometry
-  repository: https://github.com/ShipSoft/Geometry
+  homepage: https://github.com/ShipSoft/Timber
+  repository: https://github.com/ShipSoft/Timber
   summary: SHiP detector description implemented in GeoModel
   description: |
     This package contains the SHiP experiment detector geometry
