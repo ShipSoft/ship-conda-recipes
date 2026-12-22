@@ -40,7 +40,7 @@ overlay = "scripts/overlay.sh"
 # from this environment so versions are tracked in pixi.lock and run identically
 # everywhere (including NixOS). See .pre-commit-config.yaml.
 [feature.lint.dependencies]
-prek = ">=0.5.11"
+prek = ">=0.6.1"
 python = ">=3.11"
 yamllint = "*"
 shellcheck = "*"
