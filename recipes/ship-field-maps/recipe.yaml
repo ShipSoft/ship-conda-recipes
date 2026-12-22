@@ -1,5 +1,5 @@
 context:
-  version: "0.1.1"
+  version: "0.2.0"
   # FairShip commit the maps are taken from; must match fairship.commit in
   # the release's share/field/placements.json.
   fairship_commit: 01466dcceb1e4917e460ae221fe03afc46357367
@@ -14,7 +14,7 @@ package:
 
 source:
   - url: https://github.com/ShipSoft/field_maps/archive/refs/tags/v${{ version }}.tar.gz
-    sha256: 4ab196d90eee1e83f9029e088c3aef336a75bc885ea65810114803430ac906ed
+    sha256: 1bfa0599407f37121f81dc17dc660101317b3d82836c078043168a936650aaa4
   # FairShip keeps the maps in git-lfs, so its source tarballs hold only
   # pointer files. Fetch the content from the LFS media host instead. The
   # sha256 values repeat the ones in placements.json, which build_maps.py
