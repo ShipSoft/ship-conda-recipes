@@ -30,11 +30,15 @@ import json
 import os
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DEFAULT_CHANNEL = "ship-experiment/stable"
 PLATFORM_SUBDIRS = ("linux-64", "linux-aarch64", "osx-arm64")
 REPODATA_URL = "https://prefix.dev/{channel}/{subdir}/repodata.json"
+# The API takes the channel as one path component: a namespaced channel such
+# as ship-experiment/stable must be written ship-experiment%2Fstable, or the
+# part after the slash is read as the subdir.
 DELETE_URL = "https://prefix.dev/api/v1/delete/{channel}/{subdir}/{filename}"
 REINDEX_URL = "https://prefix.dev/api/v1/reindex/{channel}/{subdir}"
 USER_AGENT = "ship-delete-channel-builds/1"
@@ -77,7 +81,9 @@ def matching_files(
 
 
 def delete_file(channel: str, subdir: str, filename: str, api_key: str) -> None:
-    url = DELETE_URL.format(channel=channel, subdir=subdir, filename=filename)
+    url = DELETE_URL.format(
+        channel=urllib.parse.quote(channel, safe=""), subdir=subdir, filename=filename
+    )
     req = urllib.request.Request(
         url,
         method="DELETE",
@@ -91,7 +97,7 @@ def delete_file(channel: str, subdir: str, filename: str, api_key: str) -> None:
 
 
 def reindex_subdir(channel: str, subdir: str, api_key: str) -> None:
-    url = REINDEX_URL.format(channel=channel, subdir=subdir)
+    url = REINDEX_URL.format(channel=urllib.parse.quote(channel, safe=""), subdir=subdir)
     req = urllib.request.Request(
         url,
         method="POST",
@@ -153,8 +159,8 @@ def main(argv: list[str] | None = None) -> int:
         subdirs = list(dict.fromkeys(args.subdirs))
     else:
         subdirs = list(PLATFORM_SUBDIRS)
-        if args.include_noarch:
-            subdirs.append("noarch")
+    if args.include_noarch and "noarch" not in subdirs:
+        subdirs.append("noarch")
 
     hits = matching_files(
         args.channel,
