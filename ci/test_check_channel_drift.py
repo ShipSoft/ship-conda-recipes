@@ -9,6 +9,7 @@ No pytest; run in the drift pixi env (the module imports ``rattler``):
 import contextlib
 import importlib.util
 import io
+import tarfile
 import tempfile
 import textwrap
 import unittest
@@ -67,6 +68,18 @@ class VersionOrderTest(unittest.TestCase):
         self.assertTrue(drift.exceeds("1.0.post1", "<", "1.0"))
         # a dev-release must NOT trip it
         self.assertFalse(drift.exceeds("1.0.dev1", "<", "1.0"))
+
+    def test_stale_constraint_handles_exact_and_wildcard_pins(self):
+        self.assertTrue(drift.stale_constraint("==5.0.1", "5.0.2"))
+        self.assertFalse(drift.stale_constraint("==5.0.1", "5.0.1"))
+        self.assertFalse(drift.stale_constraint("==5.0.1", "5.0.0"))
+        self.assertTrue(drift.stale_constraint("11.5.0.*", "11.5.1"))
+        self.assertFalse(drift.stale_constraint("11.5.0.*", "11.5.0"))
+        self.assertFalse(drift.stale_constraint(">=2.7", "2.8"))
+        self.assertFalse(drift.stale_constraint(">=2.7", "2.6"))
+        self.assertTrue(drift.stale_constraint(">=2.7,<2.8.0a0", "2.8"))
+        self.assertTrue(drift.stale_constraint("1.2|1.3", "1.4"))
+        self.assertFalse(drift.stale_constraint("1.2|1.4", "1.4"))
 
 
 def fake_repodata(per_subdir):
@@ -241,20 +254,22 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(failed, ["linux-64"])
 
     def test_ignored_dep_names_are_skipped(self):
-        # eigen-abi is an ABI marker pinned transitively (IGNORE_DEPS): a newer
-        # conda-forge marker must not be flagged, but genuine drift still is.
+        # eigen-abi and root_cxx_standard are ABI/variant markers (IGNORE_DEPS):
+        # higher conda-forge values must not be flagged, while genuine drift is.
         rec = {
             "name": "shipgeometry", "version": "0.2.1", "build_number": 3,
             "build": "hb0f4dca_3",
             "depends": ["eigen-abi >=5.0.1.80,<5.0.1.81.0a0",
+                        "root_cxx_standard ==20",
                         "libboost >=1.90.0,<1.91.0a0"],
         }
         rows = drift.detect(
             {"shipgeometry": [rec]},
-            {"eigen-abi": "5.0.1.100", "libboost": "1.91.0"},
+            {"eigen-abi": "5.0.1.100", "root_cxx_standard": "23", "libboost": "1.91.0"},
         )
         flagged = {r[2] for r in rows}
         self.assertNotIn("eigen-abi", flagged)
+        self.assertNotIn("root_cxx_standard", flagged)
         self.assertIn("libboost", flagged)
 
 
@@ -413,18 +428,21 @@ class ShadowTest(unittest.TestCase):
 
 
 class _TempRecipes(unittest.TestCase):
-    """Base: point RECIPES_DIR at a throwaway tree of recipes."""
+    """Base: point RECIPES_DIR and GLOBAL_VARIANTS at a throwaway tree."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.recipes = Path(self._tmp.name)
         self._orig_dir = drift.RECIPES_DIR
+        self._orig_global = drift.GLOBAL_VARIANTS
         drift.RECIPES_DIR = self.recipes
+        drift.GLOBAL_VARIANTS = self.recipes / "global-variants.yaml"
         drift.variant_pinned_deps.cache_clear()
         self.addCleanup(self._restore)
 
     def _restore(self):
         drift.RECIPES_DIR = self._orig_dir
+        drift.GLOBAL_VARIANTS = self._orig_global
         drift.variant_pinned_deps.cache_clear()
         self._tmp.cleanup()
 
@@ -435,6 +453,11 @@ class _TempRecipes(unittest.TestCase):
         if variants is not None:
             (d / "variants.yaml").write_text(textwrap.dedent(variants).lstrip())
         return d / "recipe.yaml"
+
+    def write_global(self, content: str) -> Path:
+        drift.GLOBAL_VARIANTS.write_text(textwrap.dedent(content).lstrip())
+        drift.variant_pinned_deps.cache_clear()
+        return drift.GLOBAL_VARIANTS
 
     @staticmethod
     def row(pkg, dep):
@@ -479,6 +502,29 @@ class RecipeBumpTest(_TempRecipes):
         text = recipe.read_text()
         self.assertIn("build:\n  number: 3\n", text)
         self.assertEqual(text.count("number:"), 1)
+
+    def test_build_number_with_inline_comment_is_bumped(self):
+        recipe = self.write("commented", """
+            package:
+              name: commented
+            build:
+              number: 4  # keep comment
+        """)
+        self.assertEqual(drift.bump_build_number(recipe), 5)
+        self.assertIn("  number: 5  # keep comment\n", recipe.read_text())
+
+    def test_recipe_name_map_ignores_recipe_and_staging_names(self):
+        self.write("split", """
+            recipe:
+              name: split-wrapper
+            outputs:
+              - staging:
+                  name: split-build
+              - package:
+                  name: split-core
+        """)
+        mapping = drift.recipe_name_map()
+        self.assertEqual(list(mapping), ["split-core"])
 
     def test_templated_number_is_left_for_manual_handling(self):
         self.write("tmpl", """
@@ -600,17 +646,81 @@ class VariantPinTest(_TempRecipes):
         stale, pinned = drift.split_rows([self.row("fairroot", "libboost")])
         self.assertEqual((stale, [r[2] for r in pinned]), ([], ["libboost"]))
 
-    def test_migration_tracked_pin_is_not_variant_drift(self):
+    def test_ignored_variant_drift_key_is_skipped(self):
         self.simple("fairroot", 'libboost-devel:\n  - "1.90"\n')
         pins, _ = drift.variant_pins()
-        self.assertEqual(
-            drift.detect_variant_drift(pins, {"libboost-devel": "1.92.0"}), [])
+        with mock.patch.object(drift, "IGNORE_VARIANT_DRIFT", {"libboost-devel"}):
+            self.assertEqual(
+                drift.detect_variant_drift(pins, {"libboost-devel": "1.92.0"}), [])
 
     def test_pin_with_build_selector_is_not_variant_drift(self):
         self.simple("phlex", "python:\n  - 3.14.* *_cp314\n")
         pins, _ = drift.variant_pins()
         self.assertEqual(pins["python"][0], "3.14.* *_cp314")
         self.assertEqual(drift.detect_variant_drift(pins, {"python": "3.15.2"}), [])
+
+    def test_matchspec_and_prefix_variant_pins_do_not_crash_or_false_drift(self):
+        # Regression: recipes/phlex/variants.yaml carries a python build-string
+        # selector (3.14.* *_cp314) and prefix pins (fmt "12", spdlog "1.17",
+        # numpy "2"). None of those should crash Version() or flag minor/patch
+        # updates within the pinned prefix.
+        self.simple("phlex", """
+            python:
+              - 3.14.* *_cp314
+            numpy:
+              - "2"
+            spdlog:
+              - "1.17"
+            fmt:
+              - "12"
+        """)
+        pins, _ = drift.variant_pins()
+        rows = drift.detect_variant_drift(
+            pins,
+            {
+                "python": "3.15.0",
+                "numpy": "2.4.1",
+                "spdlog": "1.17.1",
+                "fmt": "12.1.0",
+            },
+        )
+        self.assertEqual(rows, [])
+        # A genuine major bump past the prefix still surfaces, and rewriting
+        # preserves the prefix precision ("12" -> "13", not "13.0.0").
+        rows = drift.detect_variant_drift(pins, {"fmt": "13.0.0", "spdlog": "1.18.2"})
+        self.assertEqual(
+            [(r[0], r[1], r[2]) for r in rows],
+            [("fmt", "12", "13.0.0"), ("spdlog", "1.17", "1.18.2")],
+        )
+        report = drift.bump_affected_variants(rows)
+        self.assertIn("`fmt` 12 → 13", report)
+        self.assertIn("`spdlog` 1.17 → 1.18", report)
+        phlex_variants = (self.recipes / "phlex" / "variants.yaml").read_text()
+        self.assertIn('  - "13"\n', phlex_variants)
+        self.assertIn('  - "1.18"\n', phlex_variants)
+        # Pinning python also holds python_abi so a rebuild isn't triggered.
+        phlex_recipe = self.recipes / "phlex" / "recipe.yaml"
+        self.assertIn("python_abi", drift.variant_pinned_deps(phlex_recipe))
+
+    def test_global_variants_pin_prevents_recipe_bump(self):
+        # Regression: geant4 is pinned in global-variants.yaml rather than each
+        # recipe's variants.yaml. A newer conda-forge geant4 must not trigger
+        # an infinite build.number bump loop.
+        self.write_global("""
+            c_compiler_version:
+              - if: linux
+                then: "15"
+              - if: osx
+                then: "20"
+            geant4:
+              - "11.5.0"
+        """)
+        recipe = self.simple("aegir")
+        self.assertIn("geant4", drift.variant_pinned_deps(recipe))
+        stale, pinned = drift.split_rows([self.row("aegir", "geant4")])
+        self.assertEqual((stale, [r[2] for r in pinned]), ([], ["geant4"]))
+        drift.bump_affected([self.row("aegir", "geant4")])
+        self.assertIn("  number: 2\n", recipe.read_text())
 
     def test_bump_variants_rewrites_every_recipe_and_keeps_quoting(self):
         a = self.simple("alpha", ROOT_PIN)
@@ -622,6 +732,16 @@ class VariantPinTest(_TempRecipes):
             text = (recipe.parent / "variants.yaml").read_text()
             self.assertIn('root_base:\n  - "6.40.04"\n', text)
             self.assertIn('  - "20"\n  - "23"\n', text)  # matrix untouched
+            # build.number is also bumped so new variants supersede old ones.
+            self.assertIn("  number: 3\n", recipe.read_text())
+
+    def test_bump_variants_bumps_recipe_number_once_for_multiple_keys(self):
+        recipe = self.simple("phlex", 'fmt:\n  - "12"\nspdlog:\n  - "1.17"\n', number=1)
+        pins, _ = drift.variant_pins()
+        rows = drift.detect_variant_drift(pins, {"fmt": "13.0.0", "spdlog": "1.18.0"})
+        drift.bump_affected_variants(rows)
+        # Bumped once (1 -> 2), not twice (1 -> 3).
+        self.assertIn("  number: 2\n", recipe.read_text())
 
     def test_report_states_which_half_the_run_acts_on(self):
         # Both PR bodies carry the full picture; the note keeps a reader from
@@ -663,6 +783,145 @@ class VariantPinTest(_TempRecipes):
         self.assertIn("not rewritten", report)
         alpha = (self.recipes / "alpha" / "variants.yaml").read_text()
         self.assertIn('  - "6.40.2"\n', alpha)
+
+
+class PinningAlignmentTest(unittest.TestCase):
+    """conda-forge-pinning caps unmigrated bleeding-edge releases."""
+
+    @staticmethod
+    def _make_tarball(files: dict[str, str]) -> bytes:
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+            for name, content in files.items():
+                raw = textwrap.dedent(content).lstrip().encode("utf-8")
+                info = tarfile.TarInfo(name=f"conda-forge-pinning-feedstock-main/{name}")
+                info.size = len(raw)
+                tf.addfile(info, io.BytesIO(raw))
+        return buf.getvalue()
+
+    def test_parse_pinning_merges_active_migrations_and_skips_paused_and_win(self):
+        tarball = self._make_tarball({
+            "recipe/conda_build_config.yaml": """
+                llvm_openmp:  # [osx]
+                  - 18  # [osx]
+                fortran_compiler:  # [unix or win]
+                  - gfortran  # [unix]
+                  - flang  # [win]
+                fortran_compiler_version:  # [unix or win]
+                  - 15  # [unix]
+                  - 5  # [win64]
+                libboost_devel:
+                  - "1.88"
+                fmt:
+                  - '12.1'
+                gsl:
+                  - 2.7
+                c_compiler_version:
+                  - 15  # [linux]
+                  - 2022  # [win]
+                tbb_devel:
+                  - '2023'
+            """,
+            "recipe/migrations/libboost190.yaml": """
+                __migrator:
+                  kind: version
+                libboost_devel:
+                  - "1.90"
+            """,
+            "recipe/migrations/gsl28.yaml": """
+                __migrator:
+                  kind: version
+                gsl:
+                  - "2.8"
+            """,
+            "recipe/migrations/paused_fmt.yaml": """
+                __migrator:
+                  kind: version
+                  paused: true
+                fmt:
+                  - "13.0"
+            """,
+            "recipe/migrations/broken.yaml": ":\n  - [unclosed",
+        })
+        with contextlib.redirect_stderr(io.StringIO()):
+            pins = drift.parse_conda_forge_pinning(tarball)
+        self.assertEqual(pins["llvm-openmp"], "18")
+        self.assertEqual(pins["fortran_compiler_version"], "15")
+        self.assertEqual(pins["libboost-devel"], "1.90")
+        self.assertEqual(pins["libboost"], "1.90")
+        self.assertEqual(pins["fmt"], "12.1")
+        self.assertEqual(pins["gsl"], "2.8")
+        self.assertEqual(pins["tbb"], "2023")
+        self.assertEqual(pins["c_compiler_version"], "15")
+
+    def test_parse_pinning_keeps_selectors_that_also_permit_linux(self):
+        tarball = self._make_tarball({
+            "recipe/conda_build_config.yaml": """
+                gsl:
+                  - 2.7
+                zlib:
+                  - '1.3'
+                  - '1.4'  # [win and not arm64]
+            """,
+            "recipe/migrations/gsl28.yaml": """
+                __migrator:
+                  kind: version
+                gsl:
+                  - 2.8  # [win and x86_64 or linux]
+            """,
+        })
+        pins = drift.parse_conda_forge_pinning(tarball)
+        self.assertEqual(pins["gsl"], "2.8")
+        self.assertEqual(pins["zlib"], "1.3")
+
+    def test_global_variant_drift_reports_behind_global_pins(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            gv = Path(tmp) / "global-variants.yaml"
+            gv.write_text(textwrap.dedent("""
+                c_compiler_version:
+                  - if: linux
+                    then: "15"
+                  - if: osx
+                    then: "20"
+                geant4:
+                  - "11.5.0"
+                libboost-devel:
+                  - "1.90"
+            """).lstrip())
+            with mock.patch.object(drift, "GLOBAL_VARIANTS", gv):
+                self.assertEqual(
+                    drift.detect_global_variant_drift(
+                        {"geant4": "11.5.0", "libboost-devel": "1.90"}
+                    ),
+                    [],
+                )
+                self.assertEqual(
+                    drift.detect_global_variant_drift(
+                        {"geant4": "11.6.0", "libboost-devel": "1.91"}
+                    ),
+                    [
+                        ("geant4", "11.5.0", "11.6.0"),
+                        ("libboost-devel", "1.90", "1.91"),
+                    ],
+                )
+
+    def test_apply_pinning_caps_unmigrated_but_keeps_in_series_patch(self):
+        raw = {
+            "libboost": "1.93.0",
+            "fmt": "12.2.1",
+            "gsl": "2.9",
+            "tbb": "2023.1.0",
+            "acts-core": "48.2.0",
+        }
+        pins = {"libboost": "1.90", "fmt": "12.1", "gsl": "2.8", "tbb": "2023"}
+        effective = drift.apply_pinning(raw, pins)
+        self.assertEqual(effective["libboost"], "1.90")
+        self.assertEqual(effective["fmt"], "12.1")
+        self.assertEqual(effective["gsl"], "2.8")
+        # 2023.1.0 matches 2023.*, so the exact in-series version is kept.
+        self.assertEqual(effective["tbb"], "2023.1.0")
+        # Unpinned packages track channeldata directly.
+        self.assertEqual(effective["acts-core"], "48.2.0")
 
 
 class FetchRetryTest(unittest.TestCase):

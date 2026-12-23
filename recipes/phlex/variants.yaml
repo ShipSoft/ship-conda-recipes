@@ -12,10 +12,9 @@ numpy:
   - "2"
 # Without conda-forge's global pinning the free solve picks incompatible
 # combinations (spdlog 1.10 next to fmt 12). Pin the ABI-relevant packages to
-# what the Amaru stack's lock files use, as recipes-dev/phlex does.
+# what the Amaru stack's lock files use (libboost-devel comes from
+# global-variants.yaml).
 spdlog:
   - "1.17"
 fmt:
   - "12"
-libboost-devel:
-  - "1.90"

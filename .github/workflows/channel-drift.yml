@@ -38,7 +38,8 @@ jobs:
     timeout-minutes: 30
     # Two independent legs rather than two create-pull-request calls in one
     # job: each gets its own clean checkout, so neither can commit the other's
-    # edits. They target disjoint branches and paths.
+    # edits. They target disjoint branches (both may touch recipes/**/recipe.yaml
+    # for build.number bumps, so merge/rebase one before the other if both open).
     #   recipes  — build.number bumps; a routine refresh, usually safe to merge.
     #   variants — advances a pin we hold (root_base), i.e. a real ROOT upgrade
     #              that rebuilds the stack and deserves review on its own.
@@ -54,7 +55,9 @@ jobs:
           - leg: variants
             flag: '--bump-variants'
             branch: variant-drift
-            paths: recipes/**/variants.yaml
+            paths: |
+              recipes/**/variants.yaml
+              recipes/**/recipe.yaml
             commit: 'chore: bump variant pins behind conda-forge'
     steps:
       # An app token, unlike GITHUB_TOKEN, lets the PR trigger the

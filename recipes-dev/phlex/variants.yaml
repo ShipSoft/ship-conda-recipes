@@ -1,34 +1,21 @@
-# Single variant for dev builds: the C++23 ROOT build the SHiP stack uses.
+# Single variant for dev builds: the C++23 / Python 3.14 / ROOT 6.42
+# combination the Amaru stack uses. Compiler versions come from
+# global-variants.yaml (passed by scripts/build-phlex-pr.sh).
+root_base:
+  - "6.42.00"
 root_cxx_standard:
   - "23"
-
-# phlex requires GCC 15 (see the build.skip comment in recipe.yaml). The
-# feedstock pins this in its conda_build_config.yaml because the conda-forge
-# global default is still 14; mirror it so the dev build resolves GCC 15.
-cxx_compiler_version:
-  - "15"
-c_compiler_version:
-  - "15"
-
-# ${{ stdlib('c') }} in the recipe needs these; on feedstock CI they come
-# from the conda-forge global pinning. Values match conda-forge linux-64.
-c_stdlib:
-  - sysroot
-c_stdlib_version:
-  - "2.17"
+python:
+  - 3.14.* *_cp314
+numpy:
+  - "2"
 
 # On feedstock CI the conda-forge global pinning keeps the host environment
 # coherent; without it the free solve can pick incompatible combinations
 # (e.g. an old spdlog with a new fmt). Pin the ABI-relevant packages to what
-# the SHiP stack (aegir's pixi.lock) currently uses — that is the environment
-# the PR build will be loaded into. Refresh when the stack moves.
-root_base:
-  - "6.42"
+# the SHiP stack (aegir's pixi.lock) currently uses (libboost-devel comes
+# from global-variants.yaml). Refresh when the stack moves.
 spdlog:
   - "1.17"
 fmt:
   - "12"
-python:
-  - "3.14"
-libboost-devel:
-  - "1.90"
