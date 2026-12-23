@@ -22,7 +22,7 @@ requirements:
     # installed.
     - ${{ compiler('cxx') }}
     - cmake
-    - make
+    - ninja
   host:
     - random123
   run:
@@ -33,9 +33,11 @@ requirements:
     - ${{ pin_subpackage('ship-random', upper_bound='x.x') }}
 
 tests:
-  - script:
-      - test -f $PREFIX/include/SHiP/random/philox_rng.hpp
-      - test -f $PREFIX/lib/cmake/SHiPRandom/SHiPRandomConfig.cmake
+  - package_contents:
+      include:
+        - SHiP/random/philox_rng.hpp
+      files:
+        - lib/cmake/SHiPRandom/SHiPRandomConfig.cmake
 
 about:
   homepage: https://github.com/ShipSoft/ship-random

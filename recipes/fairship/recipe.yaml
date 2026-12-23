@@ -23,11 +23,12 @@ requirements:
     - ${{ compiler('cxx') }}
     - sysroot_linux-64 2.17.*
     - cmake
-    - make
+    - ninja
   host:
     - root_base
     - root_cxx_standard
     - geant4
+    - clhep
     # Geant4VMC's CMake config puts VGM targets in its link interface without
     # looking for VGM itself.
     - vgm
@@ -65,21 +66,25 @@ requirements:
     - ${{ pin_subpackage('fairship', upper_bound='x.x') }}
 
 tests:
+  - package_contents:
+      lib:
+        - ShipData
+        # ACTS is optional at configure time, so check that it was found.
+        - ShipActsTracking
+      include:
+        - FairShipVersion.h
+      files:
+        - share/FairShip/geometry/**
   - script:
-      - test -f $PREFIX/lib/libShipData.so
-      # ACTS is optional at configure time, so check that it was found.
-      - test -f $PREFIX/lib/libShipActsTracking.so
-      - test -f $PREFIX/include/FairShipVersion.h
-      - test -d $PREFIX/include
-      - test -d $PREFIX/share/FairShip/geometry
-      # rattler-build's linking check runs against the host env, so a host dep
-      # whose run_export never reaches the run env still packages green and
-      # only fails when someone loads the library. That is how a fairship
-      # without libEGPythia6.so shipped. The test env is the run env, so
-      # resolve every NEEDED entry of the libraries this package installs.
-      # Scoped to our own files through conda-meta: $PREFIX/lib also carries
-      # other packages' optional plugins (pythia8's LHAPDF6 interface), which
-      # are meant to dangle until their backend is installed.
+      # rattler-build's linking check (including overlinking_behavior) runs
+      # against the host env, so a host dep whose run_export never reaches
+      # the run env still packages green and only fails when someone loads
+      # the library. That is how a fairship without libEGPythia6.so shipped.
+      # The test env is the run env, so resolve every NEEDED entry of the
+      # libraries this package installs. Scoped to our own files through
+      # conda-meta: $PREFIX/lib also carries other packages' optional plugins
+      # (pythia8's LHAPDF6 interface), which are meant to dangle until their
+      # backend is installed.
       - |
         meta=$(ls "$PREFIX"/conda-meta/fairship-*.json)
         libs=$(grep -oE '"lib/lib[^"]*\.so[^"]*"' "$meta" | tr -d '"' | sort -u)
