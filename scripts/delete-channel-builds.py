@@ -42,6 +42,10 @@ REPODATA_URL = "https://prefix.dev/{channel}/{subdir}/repodata.json"
 DELETE_URL = "https://prefix.dev/api/v1/delete/{channel}/{subdir}/{filename}"
 REINDEX_URL = "https://prefix.dev/api/v1/reindex/{channel}/{subdir}"
 USER_AGENT = "ship-delete-channel-builds/1"
+# prefix.dev answers 404 for a subdir until its first upload. Only these
+# subdirs may lack repodata; a 404 elsewhere means a wrong channel or a broken
+# index, and a cleanup that skipped it would look complete.
+MAY_BE_EMPTY = frozenset({"osx-arm64"})
 
 
 def fetch_repodata(channel: str, subdir: str) -> dict | None:
@@ -62,12 +66,24 @@ def matching_files(
     packages: set[str],
     version: str | None,
     build: str | None,
-) -> list[tuple[str, str, dict]]:
+) -> tuple[list[tuple[str, str, dict]], list[str]]:
+    """Return the matching builds and the subdirs whose repodata was read.
+
+    Raises SystemExit if a subdir outside MAY_BE_EMPTY has no repodata.
+    """
     hits: list[tuple[str, str, dict]] = []
+    searched: list[str] = []
     for subdir in subdirs:
         repodata = fetch_repodata(channel, subdir)
         if repodata is None:
+            if subdir not in MAY_BE_EMPTY:
+                raise SystemExit(
+                    f"error: no repodata for {channel}/{subdir} (HTTP 404); "
+                    "check the channel name. Nothing was deleted."
+                )
+            print(f"note: {channel}/{subdir} has no uploads yet, skipped.", file=sys.stderr)
             continue
+        searched.append(subdir)
         records = {**repodata.get("packages", {}), **repodata.get("packages.conda", {})}
         for filename, rec in sorted(records.items()):
             if rec.get("name") not in packages:
@@ -77,7 +93,7 @@ def matching_files(
             if build is not None and rec.get("build") != build:
                 continue
             hits.append((subdir, filename, rec))
-    return hits
+    return hits, searched
 
 
 def delete_file(channel: str, subdir: str, filename: str, api_key: str) -> None:
@@ -162,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.include_noarch and "noarch" not in subdirs:
         subdirs.append("noarch")
 
-    hits = matching_files(
+    hits, searched = matching_files(
         args.channel,
         subdirs,
         set(args.packages),
@@ -170,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         args.build,
     )
     if not hits:
-        print(f"No matching builds found on {args.channel} (searched: {', '.join(subdirs)}).")
+        print(f"No matching builds found on {args.channel} (searched: {', '.join(searched) or 'none'}).")
         return 0
 
     for subdir, filename, rec in hits:
