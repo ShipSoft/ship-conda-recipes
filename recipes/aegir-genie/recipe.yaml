@@ -13,7 +13,8 @@ build:
   number: 9
   skip:
     - win
-    # Needs ROOT 6.42, which conda-forge doesn't build for osx-arm64 yet.
+    # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
+    # against ROOT 6.42, and isn't being rebuilt (see the README).
     - osx
   script: build.sh
 
