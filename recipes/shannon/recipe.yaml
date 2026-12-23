@@ -33,7 +33,9 @@ requirements:
     # 0.4.x uses the snake_case field names and the SHiP namespace that
     # data-model 0.6 introduced.
     - shipdatamodel >=0.6
-    - phlex >=0.4.1
+    # phlex 0.5 changed the API this release uses; lift the cap with
+    # the first release ported to it.
+    - phlex >=0.4.1,<0.5
     # SHiP::random::PhiloxRng, the per-event reseeding RNG.
     - ship-random >=0.4,<0.5
     - root_base >=6.42
