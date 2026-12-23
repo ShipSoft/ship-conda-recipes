@@ -31,9 +31,7 @@ source:
 build:
   number: 0
   noarch: generic
-  # field-service-tools, which converts the maps, needs ROOT 6.42, which
-  # conda-forge doesn't build for osx-arm64 yet. The package is noarch, so the
-  # Linux build serves macOS too.
+  # The package is noarch, so the Linux build serves macOS too.
   skip:
     - osx
   script:

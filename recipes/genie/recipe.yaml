@@ -56,9 +56,6 @@ outputs:
   - package:
       name: genie
     build:
-      skip:
-        # The Amaru stack, which the 6.42 build serves, isn't built for osx yet.
-        - osx and root_base == "6.42.02"
       string: ${{ genie_hadronization }}_${{ hash }}_${{ build_number }}
       # pythia8 is the default variant the solver picks for a bare `genie`
       # dependency: down-prioritize pythia6. FairShip's shipgen/genie_config

@@ -164,13 +164,10 @@ consumers' main-deps jobs solve with the new builds.
 Everything is built for linux-64. The Amaru stack is also built for
 linux-aarch64: aegir, aegir-genie, shannon, trout, shipdatamodel,
 shipgeometry, shipgeometryservice, field-service, mp-units, and the GENIE
-chain (genie, pythia6, rootegpythia6). osx-arm64 gets the part of the stack
-that doesn't need ROOT 6.42: shipgeometry, shipgeometryservice, mp-units,
-ship-random and the GENIE chain on ROOT 6.40.06. aegir, aegir-genie, shannon,
-trout, shipdatamodel and field-service skip osx for now, as do the
-6.42.02 variants of genie and rootegpythia6, and `nightly-main.yml` marks
-shipdatamodel and field-service `no_osx`. conda-forge now builds ROOT 6.42
-for osx-arm64, so the skips and the `no_osx` flags can go. `build.yml` runs one native job
+chain (genie, pythia6, rootegpythia6). osx-arm64 gets the same packages
+except the ones that need phlex: aegir, aegir-genie, shannon and trout skip
+osx, because they need phlex 0.4 and conda-forge only has phlex 0.5 for
+osx-arm64 against ROOT 6.42. `build.yml` runs one native job
 per platform (`platforms` in the shared rattler-build workflow),
 `nightly-main.yml` does the same for each library, and the aegir dev builds
 run on the Linux runners.
