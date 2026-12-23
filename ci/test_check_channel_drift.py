@@ -854,6 +854,26 @@ class PinningAlignmentTest(unittest.TestCase):
         self.assertEqual(pins["tbb"], "2023")
         self.assertEqual(pins["c_compiler_version"], "15")
 
+    def test_parse_pinning_keeps_selectors_that_also_permit_linux(self):
+        tarball = self._make_tarball({
+            "recipe/conda_build_config.yaml": """
+                gsl:
+                  - 2.7
+                zlib:
+                  - '1.3'
+                  - '1.4'  # [win and not arm64]
+            """,
+            "recipe/migrations/gsl28.yaml": """
+                __migrator:
+                  kind: version
+                gsl:
+                  - 2.8  # [win and x86_64 or linux]
+            """,
+        })
+        pins = drift.parse_conda_forge_pinning(tarball)
+        self.assertEqual(pins["gsl"], "2.8")
+        self.assertEqual(pins["zlib"], "1.3")
+
     def test_global_variant_drift_reports_behind_global_pins(self):
         with tempfile.TemporaryDirectory() as tmp:
             gv = Path(tmp) / "global-variants.yaml"
