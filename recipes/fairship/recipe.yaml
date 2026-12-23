@@ -1,5 +1,5 @@
 context:
-  version: "26.11"
+  version: "26.12"
 
 package:
   name: fairship
@@ -7,12 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/FairShip/archive/refs/tags/${{ version }}.tar.gz
-  sha256: e878d1d3a955cc8f42f43e7cb0d8f9d405c0f5004b676f7b44c79181c98cbdc0
-  patches:
-    - cxx-standard-from-root.patch
+  sha256: de45aa6030068b4a85917309a50872c5f46387696be3aec6b476d4e78047f434
 
 build:
-  number: 10
+  number: 0
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"
