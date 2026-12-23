@@ -35,7 +35,9 @@ requirements:
     - field-service-core >=0.6,<0.7
     - field-service-mapio >=0.6,<0.7
     - field-service-acts >=0.6,<0.7
-    - phlex >=0.4.1
+    # phlex 0.5 changed the API this release uses; lift the cap with
+    # the first release ported to it.
+    - phlex >=0.4.1,<0.5
     # SHiP::random::PhiloxRng, for make_test_input.
     # find_package(SHiPRandom 0.4) accepts only 0.4.x (SameMinorVersion).
     - ship-random >=0.4,<0.5

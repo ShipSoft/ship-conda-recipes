@@ -29,7 +29,9 @@ requirements:
     # The SHiP packages are capped at the next minor, which may break the API
     # while they are 0.x, matching the find_package ranges in CMakeLists.txt.
     - shipdatamodel >=0.6,<0.7
-    - phlex >=0.4.1
+    # phlex 0.5 changed the API this release uses; lift the cap with
+    # the first release ported to it.
+    - phlex >=0.4.1,<0.5
     - shipgeometryservice >=0.6,<0.7
     - field-service-core >=0.6,<0.7
     - field-service-g4 >=0.6,<0.7

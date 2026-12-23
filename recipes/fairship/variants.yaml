@@ -4,3 +4,8 @@ root_cxx_standard:
   - "23"
 root_base:
   - "6.40.06"
+# vmc is held at 2.2 because conda-forge's geant4-vmc 6.8.0 is built against
+# it, and geant3, fairroot and fairship have to agree (ci/check-variant-lockstep.py).
+# Move to 2.3 together once geant4-vmc 6.9 is on conda-forge.
+vmc:
+  - "2.2"

@@ -39,7 +39,7 @@ from recipe_parsing import read_variants, recipe_names
 # Variant keys held in lockstep across recipes. A key listed here must be
 # pinned by every recipe that (a) is linked by a pinning recipe and (b) names
 # the key's package in its own host: block.
-LOCKSTEP_KEYS = ("root_base",)
+LOCKSTEP_KEYS = ("root_base", "vmc")
 
 
 def pinned(recipe: Path, key: str) -> list[str]:
