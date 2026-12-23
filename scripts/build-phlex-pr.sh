@@ -10,7 +10,7 @@ set -euo pipefail
 #   pixi run build-phlex-pr <pr-number|branch|tag|sha>
 
 REPO=Framework-R-D/phlex
-repo_root=$(cd "$(dirname "$0")/.." && pwd)
+repo_root=$(CDPATH='' cd "$(dirname "$0")/.." && pwd)
 CHANNEL_DIR="$repo_root/../ship-local-channel"
 
 if [[ $# -ne 1 ]]; then
