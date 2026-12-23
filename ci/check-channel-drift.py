@@ -300,10 +300,13 @@ def latest_builds() -> tuple[dict[str, list[dict]], list[str]]:
     return merge_views(views), failed
 
 
-# Match ONLY list-item lines gated strictly to Windows (never key lines,
-# never ``or`` / ``not`` selectors like ``# [unix or win]`` or ``# [not win]``).
+# Match ONLY list-item lines gated strictly to Windows: ``win`` (or win32/win64)
+# alone or and-ed with further terms, e.g. ``# [win and not arm64]``. Never key
+# lines, and never a selector with ``or`` or a leading ``not``, such as
+# ``# [unix or win]``, ``# [win and x86_64 or linux]`` or ``# [not win]``,
+# which also apply on Linux or macOS.
 _WIN_VALUE_LINE = re.compile(
-    r"^\s+-.*#\s*\[\s*win(?:32|64)?(?:\s+and\s+[^\]]+)?\s*\]\s*$"
+    r"^\s+-.*#\s*\[\s*win(?:32|64)?(?:\s+and\s+(?:not\s+)?\w+)*\s*\]\s*$"
 )
 
 
