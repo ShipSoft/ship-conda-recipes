@@ -53,10 +53,10 @@ jobs:
           set -euo pipefail
           libs='[
             {"recipe": "ship-random", "repo": "ship-random", "noarch": true},
-            {"recipe": "shipdatamodel", "repo": "data-model"},
+            {"recipe": "shipdatamodel", "repo": "data-model", "no_osx": true},
             {"recipe": "shipgeometry", "repo": "Geometry"},
             {"recipe": "shipgeometryservice", "repo": "geometry_service"},
-            {"recipe": "field-service", "repo": "field_service"}
+            {"recipe": "field-service", "repo": "field_service", "no_osx": true}
           ]'
           libs=$(jq -c --arg only "$ONLY" \
             'map(select($only == "" or .recipe == $only))' <<< "$libs")
