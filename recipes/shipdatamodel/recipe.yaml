@@ -15,6 +15,10 @@ build:
   number: 0
   skip:
     - win
+    # Writing JobProvenance aborts on macOS (the provenance test fails),
+    # most likely std::uint64_t vs unsigned long long in the map dictionary.
+    # macOS support comes with phlex 0.5.
+    - osx
   script: build.sh
 
 requirements:
