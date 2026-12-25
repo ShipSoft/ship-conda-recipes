@@ -43,6 +43,8 @@ requirements:
     # acts-core does not depend on. Eigen is header-only (no run_export), and
     # acts-core 48.2 requires exactly the Eigen it was built against.
     - acts-core 48.*
+    # TGeo -> ACTS tracking geometry (ActsTracking/ActsTrackingGeometry.cpp)
+    - acts-plugin-root 48.*
     - libboost-devel
     - eigen ==5.0.1
     - rootegpythia6
@@ -58,6 +60,7 @@ requirements:
     # without libActsCore.so. ACTS makes no ABI promise across releases, so
     # pin the exact version built against.
     - ${{ pin_compatible('acts-core', upper_bound='x.x.x') }}
+    - ${{ pin_compatible('acts-plugin-root', upper_bound='x.x.x') }}
     # GENIE tools for macro/makeGenieEvents.py; nothing links against it.
     # shipgen/genie_config uses Pythia8Decayer2023, so take the pythia8 build.
     - genie 3.06.* pythia8*
