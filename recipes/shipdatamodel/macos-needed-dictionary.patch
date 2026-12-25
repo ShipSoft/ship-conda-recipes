@@ -1,0 +1,45 @@
+From ac02d6ef2e8e90d10f416aef8b623199e1c06785 Mon Sep 17 00:00:00 2001
+From: Oliver Lantwin <oliver.lantwin@cern.ch>
+Date: Thu, 24 Dec 2026 21:48:16 +0100
+Subject: [PATCH] fix: keep the dictionary library loaded on macOS
+
+SHiPDataModelIO references no symbol from libSHiPDataModel, which holds
+the std::map dictionaries JobProvenance's map fields need. On Linux,
+--no-as-needed keeps it loaded. On macOS nothing did, and conda-forge's
+-dead_strip_dylibs dropped it, so RNTuple fell back to an emulated
+collection proxy and writing provenance aborted in
+TGenCollectionProxy__VectorNext. Pass the library with -needed_library
+there, the counterpart the tests already use.
+
+Closes #92
+
+Assisted-by: Claude Code:claude-opus-5-5
+---
+ CMakeLists.txt | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 5abe269..a75802d 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -89,9 +89,16 @@ target_compile_definitions(
+ # The map fields of JobProvenance need the std::map dictionary entries in
+ # libSHiPDataModel, but no symbol from it is referenced, so --as-needed would
+ # drop the DT_NEEDED entry and the maps would have no collection proxy at run
+-# time (ROOT aborts in TGenCollectionProxy). Keep the entry.
++# time (ROOT aborts in TGenCollectionProxy). Keep the entry. Apple's linker has
++# no --as-needed; its counterpart is -dead_strip_dylibs (in conda-forge's
++# LDFLAGS), which keeps a library passed with -needed_library.
+ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+     target_link_options(SHiPDataModelIO PRIVATE "LINKER:--no-as-needed")
++elseif(APPLE)
++    target_link_options(
++        SHiPDataModelIO
++        PRIVATE "LINKER:-needed_library,$<TARGET_FILE:SHiPDataModel>"
++    )
+ endif()
+ 
+ root_generate_dictionary(
+-- 
+2.54.0
+
