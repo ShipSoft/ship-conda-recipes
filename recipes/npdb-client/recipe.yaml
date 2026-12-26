@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   version: "0.3.4"
-  build_number: 1
+  build_number: 0
 
 recipe:
   name: npdb-client-split
@@ -10,7 +10,7 @@ recipe:
 
 source:
   url: https://gitlab.cern.ch/ship/computing/npdb/-/archive/${{ version }}/npdb-${{ version }}.tar.gz
-  sha256: b814bca8a456f5e1a0ddac5904a992c6e14f873a6e7181816c179adddce61bd9
+  sha256: fbd0460faf0a05490150bc86ceafae1c9da0048017d746b960a22630319b5525
   patches:
     - narrow-workspace.patch
 
