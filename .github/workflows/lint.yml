@@ -22,12 +22,12 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: ShipSoft/.github/.github/workflows/prek.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
+    uses: ShipSoft/.github/.github/workflows/prek.yml@a5d5f3ba59c2e79bf2ce6d4f55bb38dae9ea3b4e  # main
   commit-check:
     permissions:
       contents: read
       pull-requests: write
-    uses: ShipSoft/.github/.github/workflows/commit-check.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
+    uses: ShipSoft/.github/.github/workflows/commit-check.yml@a5d5f3ba59c2e79bf2ce6d4f55bb38dae9ea3b4e  # main
 
   all-checks:
     name: Lint passed

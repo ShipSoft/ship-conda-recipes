@@ -75,7 +75,7 @@ jobs:
     needs: [changes]
     if: needs.changes.outputs.build == 'true'
     # yamllint disable-line rule:line-length
-    uses: ShipSoft/.github/.github/workflows/rattler-build-and-upload.yml@37b6d0df2073c428387e7505f60777bcbbd72c5c  # main
+    uses: ShipSoft/.github/.github/workflows/rattler-build-and-upload.yml@a5d5f3ba59c2e79bf2ce6d4f55bb38dae9ea3b4e  # main
     # Trusted publishing to prefix.dev: no API key is passed, the upload
     # uses this workflow's OIDC token.
     permissions:
