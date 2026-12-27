@@ -12,6 +12,10 @@ recipe:
 source:
   - url: https://github.com/ShipSoft/field_service/archive/refs/tags/v${{ version }}.tar.gz
     sha256: 14461c5161a170244237c5ae1c2f1a07c46be358c6ecf3aa43f28247154472af
+    patches:
+      # libc++ (macOS) has no std::views::enumerate yet; zip with iota
+      # instead. Drop at the next release (ShipSoft/field_service#93).
+      - libcxx-no-enumerate.patch
   # covfie is FetchContent'd by upstream CMake; vendor it so the build
   # stays offline. Pinned to the same tag the CMakeLists.txt uses.
   - url: https://github.com/acts-project/covfie/archive/refs/tags/v0.16.0.tar.gz
