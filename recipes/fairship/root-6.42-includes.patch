@@ -1,0 +1,27 @@
+Build with ROOT 6.42.
+
+ROOT 6.42 headers no longer include <iostream>, and TPythia8.h only
+forward-declares Pythia8::Pythia. Include both where they are used.
+Drop once a FairShip release carries the same includes.
+
+--- a/shipgen/CosmicsGenerator.h
++++ b/shipgen/CosmicsGenerator.h
+@@ -11,6 +11,8 @@
+ #ifndef SHIPGEN_COSMICSGENERATOR_H_
+ #define SHIPGEN_COSMICSGENERATOR_H_
+ 
++#include <iostream>
++
+ #include "FairLogger.h"
+ #include "Generator.h"
+ #include "TF1.h"
+--- a/shipgen/TEvtGenDecayer.cxx
++++ b/shipgen/TEvtGenDecayer.cxx
+@@ -9,6 +9,7 @@
+ #include "TLorentzVector.h"
+ #include "TMCProcess.h"
+ #include "TParticle.h"
++#include "Pythia8/Pythia.h"
+ #include "TPythia8.h"
+ #include "TRandom.h"
+ #include "TSystem.h"
