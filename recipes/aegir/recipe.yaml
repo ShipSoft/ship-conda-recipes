@@ -1,5 +1,5 @@
 context:
-  version: "0.7.0"
+  version: "0.7.1"
 
 package:
   name: aegir
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://github.com/ShipSoft/aegir/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: aa5bc126cfe46c9ea1db923388f837e1a427038f781b62cf543ee59a8a41444e
+  sha256: 2b42f191f70229b8383d306c5f10ba98d3e001ff63dea0ca50af84ff47af4d25
 
 build:
   number: 0
