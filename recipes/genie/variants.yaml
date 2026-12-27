@@ -14,7 +14,5 @@ genie_hadronization:
 # against deterministic.
 root_cxx_standard:
   - "23"
-# 6.40.06 for the FairShip stack, 6.42.02 for the Amaru stack (aegir-genie).
 root_base:
-  - "6.40.06"
   - "6.42.02"

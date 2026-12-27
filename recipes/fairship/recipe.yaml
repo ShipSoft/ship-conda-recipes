@@ -8,6 +8,8 @@ package:
 source:
   url: https://github.com/ShipSoft/FairShip/archive/refs/tags/${{ version }}.tar.gz
   sha256: de45aa6030068b4a85917309a50872c5f46387696be3aec6b476d4e78047f434
+  patches:
+    - root-6.42-includes.patch
 
 build:
   number: 0

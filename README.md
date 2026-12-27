@@ -122,10 +122,10 @@ When conda-forge moves to a new release, wait for root-feedstock to rebuild
 against it, then bump `build.number` in every recipe with `pythia8` in
 `host:`.
 
-ROOT 6.40's `EGPythia8` C++ module embeds the Pythia 8 headers ROOT was built
-with, so PyROOT reads wrong values with any other release. From 6.42.02,
-`TPythia8.h` only forward-declares `Pythia8::Pythia`: code that uses the
-Pythia object has to include `Pythia8/Pythia.h` itself.
+From ROOT 6.42.02, `TPythia8.h` only forward-declares `Pythia8::Pythia`, so
+code that uses the Pythia object has to include `Pythia8/Pythia.h` itself.
+That includes PyROOT: declare the header to cling before calling methods on
+the object `TPythia8::Pythia8()` returns.
 
 ## Recipe conventions
 
@@ -165,8 +165,7 @@ Everything is built for linux-64. The Amaru stack is also built for
 linux-aarch64: aegir, aegir-genie, shannon, trout, shipdatamodel,
 shipgeometry, shipgeometryservice, field-service, mp-units, and the GENIE
 chain (genie, pythia6, rootegpythia6). osx-arm64 gets shipgeometry,
-shipgeometryservice, mp-units, ship-random and the GENIE chain, on both ROOT
-series. aegir, aegir-genie, shannon and trout skip osx because they need
+shipgeometryservice, mp-units, ship-random and the GENIE chain. aegir, aegir-genie, shannon and trout skip osx because they need
 phlex 0.4, which conda-forge doesn't build for osx-arm64 against ROOT 6.42.
 shipdatamodel skips it because writing provenance aborts there, and
 field-service because it needs shipdatamodel; `nightly-main.yml` marks both
@@ -220,14 +219,10 @@ ROOT-linking recipes set that through two keys in their `variants.yaml`:
   pre-cxx-split `root_base` 6.36.06 — that build declares no
   `root_cxx_standard` dependency, so it spuriously satisfies the C++23 marker
   and the solver prefers it. Pinning keeps every recipe on the same ROOT
-  series, as conda-forge's global `root_base` pin does. Two series are
-  current. The FairShip stack (fairroot, fairship, geant3, genfit, photospp)
-  pins `6.40.06`; conda-forge's vmc, vgm and geant4-vmc also have 6.42 builds,
-  so it can move when FairShip is ready. The Amaru stack is on `6.42.02`
-  (shipdatamodel pins it), which conda-forge builds for C++23 only. genie and
-  rootegpythia6 serve both and list both `root_base` values, so each is built
-  against each. `recipes-dev/phlex` is not part of the lockstep: it keeps its
-  own series pin (`6.42`), matched to the Amaru stack's lock files.
+  series, as conda-forge's global `root_base` pin does. Everything is on
+  `6.42.02`, which conda-forge builds for C++23 only. `recipes-dev/phlex` is
+  not part of the lockstep: it keeps its own series pin (`6.42`), matched to
+  the Amaru stack's lock files.
 
 Because `root_base` is pinned by us rather than tracked to conda-forge, a
 rebuild reproduces the same pin — so the channel-drift check reports it apart
@@ -244,9 +239,8 @@ unsolvable or sends the solver back to a pre-`root_base` build from the
 channel. `ci/check-variant-lockstep.py` enforces that at review time: every
 `root_base` value a recipe pins must be among the values of each ROOT-linking
 recipe in its `host:`. It runs as a prek hook and needs no network access.
-While genie and rootegpythia6 list two values, the channel-drift check treats
-`root_base` as a build matrix and opens no `variant-drift` PR for it, so
-move both series by hand when conda-forge's root_base migrations do.
+If recipes ever list two `root_base` values again, the channel-drift check
+treats it as a build matrix and opens no `variant-drift` PR for it.
 
 For packages whose upstream build system sets no explicit C++ standard
 (photospp's autotools, GENIE's perl configure — both inherit ROOT's standard
@@ -257,8 +251,6 @@ The C++23-only aegir stack (aegir, aegir-genie, field-service, shannon,
 trout) builds a single variant and constrains ROOT in `host:` instead —
 `root_base` plus `root_cxx_standard ==23` — which equally excludes the
 legacy 6.36.06 build. All of them require `>=6.42`.
-rootegpythia6 builds both ROOT series in `variants.yaml`, covering fairship
-(6.40.06) and genie (both), which link against it.
 
 ### Known upstream workarounds
 

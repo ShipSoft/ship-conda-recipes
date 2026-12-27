@@ -1,0 +1,20 @@
+Link TRotMatrix from its new library on ROOT 6.42.
+
+ROOT 6.42 moved the TGeometry classes (TRotMatrix, TNode, ...) out of
+libGraf3d into libTGeometry. The generator expression keeps older ROOT
+working. Upstream: olantwin/FairRoot@fix/root-6.42-tgeometry, against
+FairRootGroup/FairRoot dev.
+
+--- a/fairroot/geobase/CMakeLists.txt
++++ b/fairroot/geobase/CMakeLists.txt
+@@ -62,7 +62,9 @@
+   FairRoot::Tools
+ 
+   ROOT::Geom
+-  ROOT::Graf3d # TRotMatrix
++  ROOT::Graf3d
++  # ROOT 6.42 moved TRotMatrix out of Graf3d into its own TGeometry library.
++  $<TARGET_NAME_IF_EXISTS:ROOT::TGeometry>
+ )
+ 
+ fairroot_target_root_dictionary(${target}

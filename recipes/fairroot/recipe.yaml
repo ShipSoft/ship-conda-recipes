@@ -10,6 +10,7 @@ source:
   sha256: 7aac7288bb68f7e37535638f3fd4cf60c2c6b4fc30350462f398bbb93e8eea52
   patches:
     - fix-boost-serialization.patch
+    - root-6.42-tgeometry.patch
 
 build:
   number: 31
