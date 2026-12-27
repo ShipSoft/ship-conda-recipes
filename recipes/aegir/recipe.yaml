@@ -7,10 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/aegir/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: ceeb7c5249b0a9b815cb36c319829b6e0a9d0c535c2ea375ece719ed1cae57d6
+  sha256: aa5bc126cfe46c9ea1db923388f837e1a427038f781b62cf543ee59a8a41444e
 
 build:
-  number: 5
+  number: 0
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
