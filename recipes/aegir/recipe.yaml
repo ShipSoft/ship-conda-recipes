@@ -1,5 +1,5 @@
 context:
-  version: "0.6.0"
+  version: "0.7.0"
 
 package:
   name: aegir
@@ -7,10 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/aegir/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: ceeb7c5249b0a9b815cb36c319829b6e0a9d0c535c2ea375ece719ed1cae57d6
+  sha256: aa5bc126cfe46c9ea1db923388f837e1a427038f781b62cf543ee59a8a41444e
 
 build:
-  number: 5
+  number: 0
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
@@ -29,15 +29,16 @@ requirements:
   host:
     # The SHiP packages are capped at the next minor, which may break the API
     # while they are 0.x, matching the find_package ranges in CMakeLists.txt.
-    - shipdatamodel >=0.6,<0.7
+    - shipdatamodel >=0.7,<0.8
     # phlex 0.5 changed the API this release uses; lift the cap with
     # the first release ported to it.
     - phlex >=0.4.1,<0.5
-    - shipgeometryservice >=0.6,<0.7
-    - field-service-core >=0.6,<0.7
-    - field-service-g4 >=0.6,<0.7
+    # Brings geometry-service-core, which has the GeoModel component.
+    - geometry-service-g4 >=0.7,<0.8
+    - field-service-core >=0.6.1,<0.7
+    - field-service-g4 >=0.6.1,<0.7
     # SHiP::FieldServiceMapIO, used by field_map_provider.
-    - field-service-mapio >=0.6,<0.7
+    - field-service-mapio >=0.6.1,<0.7
     - root_base >=6.42
     # phlex/shipdatamodel are C++23; pin the matching ROOT variant so aegir
     # and phlex stay co-installable (an unconstrained solve drifts down to
