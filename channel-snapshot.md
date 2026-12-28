@@ -77,6 +77,8 @@
 | aegir | 0.6.0 | `hefe8986_3` | 3 | 2026-11-30 |
 | aegir | 0.6.0 | `hefe8986_4` | 4 | 2026-12-10 |
 | aegir | 0.6.0 | `h054f974_5` | 5 | 2026-12-11 |
+| aegir | 0.7.0 | `h054f974_0` | 0 | 2026-12-27 |
+| aegir | 0.7.1 | `h054f974_0` | 0 | 2026-12-27 |
 | aegir-genie | 0.1.0 | `hb0f4dca_0` | 0 | 2026-07-20 |
 | aegir-genie | 0.2.0 | `hb0f4dca_0` | 0 | 2026-07-25 |
 | aegir-genie | 0.2.0 | `hb0f4dca_1` | 1 | 2026-08-11 |
@@ -144,6 +146,8 @@
 | fairroot | 19.0.1 | `hf2d36ce_30` | 30 | 2026-12-10 |
 | fairroot | 19.0.1 | `h068aa2d_31` | 31 | 2026-12-11 |
 | fairroot | 19.0.1 | `hc59a703_31` | 31 | 2026-12-11 |
+| fairroot | 19.0.1 | `he8d3ad4_31` | 31 | 2026-12-23 |
+| fairroot | 19.0.1 | `hff2875e_31` | 31 | 2026-12-27 |
 | fairship | 26.05.7 | `hb0f4dca_4` | 4 | 2026-06-13 |
 | fairship | 26.05.7 | `hb0f4dca_5` | 5 | 2026-06-14 |
 | fairship | 26.06 | `hb0f4dca_0` | 0 | 2026-06-18 |
@@ -200,7 +204,10 @@
 | fairship | 26.11 | `hd8d5359_8` | 8 | 2026-12-10 |
 | fairship | 26.11 | `h68ed2b0_9` | 9 | 2026-12-11 |
 | fairship | 26.11 | `hd68a315_9` | 9 | 2026-12-11 |
+| fairship | 26.11 | `h6d41226_10` | 10 | 2026-12-23 |
 | fairship | 26.11 | `hd68a315_10` | 10 | 2026-12-19 |
+| fairship | 26.12 | `h6d41226_0` | 0 | 2026-12-26 |
+| fairship | 26.12 | `hdf3ea92_0` | 0 | 2026-12-27 |
 | field-service | 0.1.0 | `h83dfeff_0` | 0 | 2026-06-19 |
 | field-service | 0.1.0 | `hb9574b7_0` | 0 | 2026-06-19 |
 | field-service | 0.1.0 | `h73f9d4e_1` | 1 | 2026-06-26 |
@@ -235,6 +242,8 @@
 | field-service | 0.6.0 | `hac54dc2_3` | 3 | 2026-11-28 |
 | field-service | 0.6.0 | `ha9761bb_4` | 4 | 2026-12-11 |
 | field-service | 0.6.0 | `h54456c3_5` | 5 | 2026-12-17 |
+| field-service | 0.6.1 | `hd75fb7a_0` | 0 | 2026-12-21 |
+| field-service | 0.6.1 | `h1c1ed1b_1` | 1 | 2026-12-23 |
 | field-service-acts | 0.3.0 | `h9630ee7_0` | 0 | 2026-10-13 |
 | field-service-acts | 0.3.0 | `h9f1fc34_0` | 0 | 2026-10-13 |
 | field-service-acts | 0.4.0 | `h410d9e9_0` | 0 | 2026-10-13 |
@@ -249,6 +258,8 @@
 | field-service-acts | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-acts | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
 | field-service-acts | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
+| field-service-acts | 0.6.1 | `h6d5a8d1_0` | 0 | 2026-12-21 |
+| field-service-acts | 0.6.1 | `h1989f3e_1` | 1 | 2026-12-23 |
 | field-service-core | 0.1.0 | `h0566472_0` | 0 | 2026-06-19 |
 | field-service-core | 0.1.0 | `hc97bc57_0` | 0 | 2026-06-19 |
 | field-service-core | 0.1.0 | `h0566472_1` | 1 | 2026-06-26 |
@@ -282,6 +293,8 @@
 | field-service-core | 0.6.0 | `hefe8986_3` | 3 | 2026-11-28 |
 | field-service-core | 0.6.0 | `h054f974_4` | 4 | 2026-12-11 |
 | field-service-core | 0.6.0 | `h054f974_5` | 5 | 2026-12-17 |
+| field-service-core | 0.6.1 | `h054f974_0` | 0 | 2026-12-21 |
+| field-service-core | 0.6.1 | `h054f974_1` | 1 | 2026-12-23 |
 | field-service-g4 | 0.1.0 | `hc496693_0` | 0 | 2026-06-19 |
 | field-service-g4 | 0.1.0 | `hf4ec559_0` | 0 | 2026-06-19 |
 | field-service-g4 | 0.1.0 | `h798224f_1` | 1 | 2026-06-26 |
@@ -315,6 +328,8 @@
 | field-service-g4 | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-g4 | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
 | field-service-g4 | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
+| field-service-g4 | 0.6.1 | `h6d5a8d1_0` | 0 | 2026-12-21 |
+| field-service-g4 | 0.6.1 | `h1989f3e_1` | 1 | 2026-12-23 |
 | field-service-mapio | 0.2.0 | `h4c13c63_0` | 0 | 2026-10-01 |
 | field-service-mapio | 0.2.0 | `h7ffe25b_0` | 0 | 2026-10-01 |
 | field-service-mapio | 0.3.0 | `h9630ee7_0` | 0 | 2026-10-13 |
@@ -331,6 +346,8 @@
 | field-service-mapio | 0.6.0 | `h3c1a60f_3` | 3 | 2026-11-28 |
 | field-service-mapio | 0.6.0 | `h108f0b9_4` | 4 | 2026-12-11 |
 | field-service-mapio | 0.6.0 | `hc17c8a5_5` | 5 | 2026-12-17 |
+| field-service-mapio | 0.6.1 | `h6d5a8d1_0` | 0 | 2026-12-21 |
+| field-service-mapio | 0.6.1 | `h1989f3e_1` | 1 | 2026-12-23 |
 | field-service-tools | 0.1.0 | `hc496693_0` | 0 | 2026-06-19 |
 | field-service-tools | 0.1.0 | `hf4ec559_0` | 0 | 2026-06-19 |
 | field-service-tools | 0.1.0 | `h798224f_1` | 1 | 2026-06-26 |
@@ -364,6 +381,8 @@
 | field-service-tools | 0.6.0 | `h15bb0b8_3` | 3 | 2026-11-28 |
 | field-service-tools | 0.6.0 | `h6e624f2_4` | 4 | 2026-12-11 |
 | field-service-tools | 0.6.0 | `hc753a20_5` | 5 | 2026-12-17 |
+| field-service-tools | 0.6.1 | `h1cbadff_0` | 0 | 2026-12-21 |
+| field-service-tools | 0.6.1 | `hf361f9d_1` | 1 | 2026-12-23 |
 | geant3 | 4.5 | `hb0f4dca_4` | 4 | 2026-06-13 |
 | geant3 | 4.5 | `hb0f4dca_5` | 5 | 2026-06-14 |
 | geant3 | 4.5 | `hb0f4dca_6` | 6 | 2026-06-26 |
@@ -374,6 +393,8 @@
 | geant3 | 4.5 | `h6afcf60_8` | 8 | 2026-09-08 |
 | geant3 | 4.5 | `ha28ff26_8` | 8 | 2026-09-08 |
 | geant3 | 4.5 | `h03f39e9_10` | 10 | 2026-10-16 |
+| geant3 | 4.5 | `ha96fdba_10` | 10 | 2026-12-27 |
+| geant3 | 4.5 | `hb48435f_10` | 10 | 2026-12-23 |
 | geant3 | 4.5 | `hf85b193_10` | 10 | 2026-10-16 |
 | genfit | 2.3.0 | `hb0f4dca_3` | 3 | 2026-05-27 |
 | genfit | 2.3.0 | `hb0f4dca_4` | 4 | 2026-06-08 |
@@ -401,6 +422,8 @@
 | genfit | 2.3.0 | `h0518e97_17` | 17 | 2026-10-15 |
 | genfit | 2.3.0 | `h6adce4a_17` | 17 | 2026-10-15 |
 | genfit | 2.3.0 | `h18d1abb_19` | 19 | 2026-10-16 |
+| genfit | 2.3.0 | `h1b9bd5f_19` | 19 | 2026-12-27 |
+| genfit | 2.3.0 | `h792885f_19` | 19 | 2026-12-23 |
 | genfit | 2.3.0 | `h88d25f5_19` | 19 | 2026-10-16 |
 | genie | 3.06.02 | `pythia6_253f86f_0` | 0 | 2026-07-06 |
 | genie | 3.06.02 | `pythia8_211fdef_0` | 0 | 2026-07-06 |
@@ -456,14 +479,20 @@
 | genie | 3.06.02 | `pythia8_3937f17_11` | 11 | 2026-10-28 |
 | genie | 3.06.02 | `pythia8_8dee286_11` | 11 | 2026-11-27 |
 | genie | 3.06.02 | `pythia8_e50125d_11` | 11 | 2026-10-28 |
+| genie | 3.06.02 | `pythia6_4031082_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia6_9471653_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia6_b522a93_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia6_b6d4015_12` | 12 | 2026-12-10 |
+| genie | 3.06.02 | `pythia6_dff9e65_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia6_ed79eeb_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_122affa_12` | 12 | 2026-12-10 |
+| genie | 3.06.02 | `pythia8_21ede69_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia8_3937f17_12` | 12 | 2026-12-10 |
+| genie | 3.06.02 | `pythia8_8309343_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia8_8dee286_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_e50125d_12` | 12 | 2026-12-10 |
+| geometry-service-core | 0.7.0 | `h054f974_0` | 0 | 2026-12-22 |
+| geometry-service-g4 | 0.7.0 | `h0f6bb5d_0` | 0 | 2026-12-22 |
 | mp-units | 2.5.0 | `hb0f4dca_0` | 0 | 2026-06-05 |
 | mp-units | 2.5.0 | `hb0f4dca_1` | 1 | 2026-06-10 |
 | mp-units | 2.5.0 | `hb0f4dca_4` | 4 | 2026-06-13 |
@@ -472,7 +501,6 @@
 | npdb-client | 0.2.10 | `hb0f4dca_0` | 0 | 2026-06-17 |
 | npdb-client | 0.3.0 | `hb0f4dca_0` | 0 | 2026-06-26 |
 | npdb-client | 0.3.0 | `h80bbdca_1` | 1 | 2026-10-17 |
-| phlex | 0.4.3 | `np2py314hf358981_1` | 1 | 2026-11-27 |
 | photospp | 3.64 | `hb0f4dca_0` | 0 | 2026-05-26 |
 | photospp | 3.64 | `hb0f4dca_1` | 1 | 2026-06-10 |
 | photospp | 3.64 | `hb0f4dca_2` | 2 | 2026-06-13 |
@@ -489,6 +517,8 @@
 | photospp | 3.64 | `h18d1abb_9` | 9 | 2026-10-28 |
 | photospp | 3.64 | `h88d25f5_9` | 9 | 2026-10-28 |
 | photospp | 3.64 | `h18d1abb_10` | 10 | 2026-12-10 |
+| photospp | 3.64 | `h1b9bd5f_10` | 10 | 2026-12-27 |
+| photospp | 3.64 | `h792885f_10` | 10 | 2026-12-23 |
 | photospp | 3.64 | `h88d25f5_10` | 10 | 2026-12-10 |
 | pythia6 | 6.4.28 | `hb0f4dca_3` | 3 | 2026-05-27 |
 | pythia6 | 6.4.28 | `hb0f4dca_4` | 4 | 2026-06-10 |
@@ -500,50 +530,6 @@
 | python-npdb-client | 0.2.10 | `hb0f4dca_0` | 0 | 2026-06-17 |
 | python-npdb-client | 0.3.0 | `hb0f4dca_0` | 0 | 2026-06-26 |
 | python-npdb-client | 0.3.0 | `h80bbdca_1` | 1 | 2026-10-17 |
-| root | 6.40.04 | `py311h96fc6ce_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py311hed629d5_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py312h3ec47fc_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py312h6174c0e_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py313h43baa9b_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py313hc9bd0f1_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py314h2afbc7e_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py314ha4e08e9_2` | 2 | 2026-11-25 |
-| root | 6.40.04 | `py311h0d83a72_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py311hda573f0_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py312h8f84874_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py312he40d07c_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py313h9b52d04_3` | 3 | 2026-12-09 |
-| root | 6.40.04 | `py313hac3855e_3` | 3 | 2026-12-09 |
-| root | 6.40.04 | `py314h5bdaabf_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py314hbee2c05_3` | 3 | 2026-12-10 |
-| root | 6.42.00 | `py313h9a41704_0` | 0 | 2026-11-26 |
-| root | 6.42.00 | `py313hf20ef70_0` | 0 | 2026-11-26 |
-| root | 6.42.00 | `py314hac8cc23_0` | 0 | 2026-11-26 |
-| root | 6.42.00 | `py313hb473911_1` | 1 | 2026-12-10 |
-| root | 6.42.00 | `py313he7102fe_1` | 1 | 2026-12-10 |
-| root | 6.42.00 | `py314h3cfba22_1` | 1 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx20_h68c5e12_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx20_h6bafb48_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx20_hc98ad12_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx20_hea5b3e5_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx23_h749aa43_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx23_hc241928_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx23_heeafc4d_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx23_hff6bde2_2` | 2 | 2026-11-25 |
-| root_base | 6.40.04 | `cxx20_h68c5e12_3` | 3 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx20_h6bafb48_3` | 3 | 2026-12-09 |
-| root_base | 6.40.04 | `cxx20_hc98ad12_3` | 3 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx20_hea5b3e5_3` | 3 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx23_h749aa43_3` | 3 | 2026-12-09 |
-| root_base | 6.40.04 | `cxx23_hc241928_3` | 3 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx23_heeafc4d_3` | 3 | 2026-12-10 |
-| root_base | 6.40.04 | `cxx23_hff6bde2_3` | 3 | 2026-12-10 |
-| root_base | 6.42.00 | `cxx20_haadc94c_0` | 0 | 2026-11-26 |
-| root_base | 6.42.00 | `cxx23_h5cd3b85_0` | 0 | 2026-11-26 |
-| root_base | 6.42.00 | `cxx23_hc58d37b_0` | 0 | 2026-11-26 |
-| root_base | 6.42.00 | `cxx20_h4d96dd3_1` | 1 | 2026-12-10 |
-| root_base | 6.42.00 | `cxx23_h90bb38c_1` | 1 | 2026-12-10 |
-| root_base | 6.42.00 | `cxx23_h94255b7_1` | 1 | 2026-12-10 |
 | rootegpythia6 | 0.1 | `hb0f4dca_5` | 5 | 2026-06-11 |
 | rootegpythia6 | 0.1 | `hb0f4dca_6` | 6 | 2026-06-13 |
 | rootegpythia6 | 0.1 | `hb0f4dca_7` | 7 | 2026-06-14 |
@@ -563,7 +549,9 @@
 | rootegpythia6 | 0.1 | `h88d25f5_12` | 12 | 2026-10-17 |
 | rootegpythia6 | 0.1 | `hf8c02e6_12` | 12 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `h18d1abb_13` | 13 | 2026-11-27 |
+| rootegpythia6 | 0.1 | `h1b9bd5f_13` | 13 | 2026-12-23 |
 | rootegpythia6 | 0.1 | `h536c456_13` | 13 | 2026-11-27 |
+| rootegpythia6 | 0.1 | `h792885f_13` | 13 | 2026-12-23 |
 | rootegpythia6 | 0.1 | `h88d25f5_13` | 13 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `hf8c02e6_13` | 13 | 2026-11-27 |
 | shannon | 0.2.0 | `hb0f4dca_0` | 0 | 2026-07-23 |
@@ -586,6 +574,7 @@
 | shannon | 0.5.0 | `h1c7f545_4` | 4 | 2026-11-23 |
 | shannon | 0.5.0 | `h1c7f545_5` | 5 | 2026-11-27 |
 | shannon | 0.5.0 | `h1c7f545_6` | 6 | 2026-11-30 |
+| shannon | 0.5.0 | `h1c7f545_7` | 7 | 2026-12-23 |
 | shipdatamodel | 0.1.0 | `hb0f4dca_0` | 0 | 2026-06-19 |
 | shipdatamodel | 0.1.0 | `h0566472_1` | 1 | 2026-06-19 |
 | shipdatamodel | 0.1.0 | `hc97bc57_1` | 1 | 2026-06-19 |
@@ -613,6 +602,7 @@
 | shipdatamodel | 0.6.0 | `h536c456_1` | 1 | 2026-11-27 |
 | shipdatamodel | 0.6.0 | `h88d25f5_1` | 1 | 2026-10-17 |
 | shipdatamodel | 0.6.0 | `hf8c02e6_1` | 1 | 2026-11-27 |
+| shipdatamodel | 0.7.0 | `h1b9bd5f_0` | 0 | 2026-12-23 |
 | shipdatamodel | 0.7.0 | `h536c456_0` | 0 | 2026-12-17 |
 | shipdatamodel | 0.7.0 | `hf8c02e6_0` | 0 | 2026-12-17 |
 | shipgeometry | 0.1.0 | `hb0f4dca_0` | 0 | 2026-06-05 |
@@ -630,6 +620,8 @@
 | shipgeometry | 0.2.1 | `h1c7f545_5` | 5 | 2026-10-17 |
 | shipgeometry | 0.3.0 | `h1c7f545_0` | 0 | 2026-10-20 |
 | shipgeometry | 0.3.0 | `h1c7f545_1` | 1 | 2026-11-02 |
+| shipgeometry | 0.3.0 | `h1c7f545_2` | 2 | 2026-12-21 |
+| shipgeometry | 0.4.0 | `h1c7f545_0` | 0 | 2026-12-22 |
 | shipgeometryservice | 0.1.0 | `hb0f4dca_0` | 0 | 2026-06-18 |
 | shipgeometryservice | 0.1.0 | `hb0f4dca_1` | 1 | 2026-06-26 |
 | shipgeometryservice | 0.2.0 | `hb0f4dca_0` | 0 | 2026-07-16 |
@@ -647,6 +639,7 @@
 | shipgeometryservice | 0.6.0 | `hefe8986_4` | 4 | 2026-11-27 |
 | shipgeometryservice | 0.6.0 | `hefe8986_5` | 5 | 2026-11-28 |
 | shipgeometryservice | 0.6.0 | `h054f974_6` | 6 | 2026-12-11 |
+| shipgeometryservice | 0.7.0 | `h38aed4d_0` | 0 | 2026-12-22 |
 | trout | 0.1.0 | `hb0f4dca_0` | 0 | 2026-09-22 |
 | trout | 0.1.0 | `hb0f4dca_1` | 1 | 2026-09-29 |
 | trout | 0.2.0 | `hb0f4dca_0` | 0 | 2026-10-14 |
@@ -665,6 +658,7 @@
 | trout | 0.4.0 | `hefe8986_2` | 2 | 2026-11-28 |
 | trout | 0.4.0 | `hefe8986_3` | 3 | 2026-11-30 |
 | trout | 0.4.0 | `h054f974_4` | 4 | 2026-12-11 |
+| trout | 0.4.0 | `h054f974_5` | 5 | 2026-12-23 |
 
 ## linux-aarch64
 
@@ -681,6 +675,8 @@
 | aegir | 0.6.0 | `h91f2790_3` | 3 | 2026-11-30 |
 | aegir | 0.6.0 | `h91f2790_4` | 4 | 2026-12-10 |
 | aegir | 0.6.0 | `h1e6e18b_5` | 5 | 2026-12-11 |
+| aegir | 0.7.0 | `h1e6e18b_0` | 0 | 2026-12-27 |
+| aegir | 0.7.1 | `h1e6e18b_0` | 0 | 2026-12-27 |
 | aegir-genie | 0.4.0 | `h300e7cd_0` | 0 | 2026-10-20 |
 | aegir-genie | 0.4.0 | `h300e7cd_1` | 1 | 2026-10-26 |
 | aegir-genie | 0.4.0 | `h300e7cd_2` | 2 | 2026-11-02 |
@@ -702,6 +698,8 @@
 | field-service | 0.6.0 | `hef29d95_3` | 3 | 2026-11-28 |
 | field-service | 0.6.0 | `h1d8d1a5_4` | 4 | 2026-12-11 |
 | field-service | 0.6.0 | `h20adb9f_5` | 5 | 2026-12-17 |
+| field-service | 0.6.1 | `h66155db_0` | 0 | 2026-12-21 |
+| field-service | 0.6.1 | `h3d0ab9e_1` | 1 | 2026-12-23 |
 | field-service-acts | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-acts | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-acts | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -712,6 +710,8 @@
 | field-service-acts | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-acts | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
 | field-service-acts | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
+| field-service-acts | 0.6.1 | `hc935666_0` | 0 | 2026-12-21 |
+| field-service-acts | 0.6.1 | `hdd83278_1` | 1 | 2026-12-23 |
 | field-service-core | 0.4.0 | `h1acc638_1` | 1 | 2026-10-17 |
 | field-service-core | 0.4.0 | `he694b7a_1` | 1 | 2026-10-17 |
 | field-service-core | 0.5.0 | `h1acc638_0` | 0 | 2026-10-21 |
@@ -722,6 +722,8 @@
 | field-service-core | 0.6.0 | `h91f2790_3` | 3 | 2026-11-28 |
 | field-service-core | 0.6.0 | `h1e6e18b_4` | 4 | 2026-12-11 |
 | field-service-core | 0.6.0 | `h1e6e18b_5` | 5 | 2026-12-17 |
+| field-service-core | 0.6.1 | `h1e6e18b_0` | 0 | 2026-12-21 |
+| field-service-core | 0.6.1 | `h1e6e18b_1` | 1 | 2026-12-23 |
 | field-service-g4 | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-g4 | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-g4 | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -732,6 +734,8 @@
 | field-service-g4 | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-g4 | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
 | field-service-g4 | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
+| field-service-g4 | 0.6.1 | `hc935666_0` | 0 | 2026-12-21 |
+| field-service-g4 | 0.6.1 | `hdd83278_1` | 1 | 2026-12-23 |
 | field-service-mapio | 0.4.0 | `h659d423_1` | 1 | 2026-10-17 |
 | field-service-mapio | 0.4.0 | `h772daaa_1` | 1 | 2026-10-17 |
 | field-service-mapio | 0.5.0 | `h36091a1_0` | 0 | 2026-10-21 |
@@ -742,6 +746,8 @@
 | field-service-mapio | 0.6.0 | `h9bc45a6_3` | 3 | 2026-11-28 |
 | field-service-mapio | 0.6.0 | `haa6cba9_4` | 4 | 2026-12-11 |
 | field-service-mapio | 0.6.0 | `h694fe31_5` | 5 | 2026-12-17 |
+| field-service-mapio | 0.6.1 | `hc935666_0` | 0 | 2026-12-21 |
+| field-service-mapio | 0.6.1 | `hdd83278_1` | 1 | 2026-12-23 |
 | field-service-tools | 0.4.0 | `h8eaf479_1` | 1 | 2026-10-17 |
 | field-service-tools | 0.4.0 | `hc1a24e0_1` | 1 | 2026-10-17 |
 | field-service-tools | 0.5.0 | `ha017585_0` | 0 | 2026-10-21 |
@@ -752,6 +758,8 @@
 | field-service-tools | 0.6.0 | `hf025fb5_3` | 3 | 2026-11-28 |
 | field-service-tools | 0.6.0 | `h9425fe6_4` | 4 | 2026-12-11 |
 | field-service-tools | 0.6.0 | `h4b47d4f_5` | 5 | 2026-12-17 |
+| field-service-tools | 0.6.1 | `h298fa52_0` | 0 | 2026-12-21 |
+| field-service-tools | 0.6.1 | `h2480be3_1` | 1 | 2026-12-23 |
 | genie | 3.06.02 | `pythia6_5932b76_10` | 10 | 2026-10-17 |
 | genie | 3.06.02 | `pythia6_fbe428a_10` | 10 | 2026-10-17 |
 | genie | 3.06.02 | `pythia8_1d2b347_10` | 10 | 2026-10-17 |
@@ -764,42 +772,33 @@
 | genie | 3.06.02 | `pythia8_206c8a8_11` | 11 | 2026-10-28 |
 | genie | 3.06.02 | `pythia8_28f2d16_11` | 11 | 2026-11-27 |
 | genie | 3.06.02 | `pythia8_5b3dafb_11` | 11 | 2026-11-27 |
+| genie | 3.06.02 | `pythia6_0a7d284_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia6_5672424_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia6_5932b76_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia6_c83a900_12` | 12 | 2026-12-10 |
+| genie | 3.06.02 | `pythia6_cc6678d_12` | 12 | 2026-12-23 |
 | genie | 3.06.02 | `pythia6_fbe428a_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_1d2b347_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_206c8a8_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_28f2d16_12` | 12 | 2026-12-10 |
 | genie | 3.06.02 | `pythia8_5b3dafb_12` | 12 | 2026-12-10 |
+| genie | 3.06.02 | `pythia8_9fed56e_12` | 12 | 2026-12-23 |
+| genie | 3.06.02 | `pythia8_db60546_12` | 12 | 2026-12-23 |
+| geometry-service-core | 0.7.0 | `h1e6e18b_0` | 0 | 2026-12-22 |
+| geometry-service-g4 | 0.7.0 | `h2f70d0b_0` | 0 | 2026-12-22 |
 | mp-units | 2.5.0 | `h300e7cd_6` | 6 | 2026-10-17 |
-| phlex | 0.4.3 | `np2py314ha034b51_1` | 1 | 2026-11-27 |
 | pythia6 | 6.4.28 | `hd069163_9` | 9 | 2026-10-17 |
 | pythia6 | 6.4.28 | `hd069163_10` | 10 | 2026-11-22 |
-| root | 6.40.04 | `py314h34d3609_2` | 2 | 2026-11-26 |
-| root | 6.40.04 | `py314h3ced72c_2` | 2 | 2026-11-26 |
-| root | 6.40.04 | `py314h1b908b6_3` | 3 | 2026-12-10 |
-| root | 6.40.04 | `py314h7044169_3` | 3 | 2026-12-09 |
-| root | 6.42.00 | `py314h3f15766_0` | 0 | 2026-11-26 |
-| root | 6.42.00 | `py314hfb46a74_0` | 0 | 2026-11-26 |
-| root | 6.42.00 | `py314h070ca97_1` | 1 | 2026-12-09 |
-| root | 6.42.00 | `py314hc28bdfa_1` | 1 | 2026-12-09 |
-| root_base | 6.40.04 | `cxx20_h2aeb0f9_2` | 2 | 2026-11-26 |
-| root_base | 6.40.04 | `cxx23_h66be262_2` | 2 | 2026-11-26 |
-| root_base | 6.40.04 | `cxx20_h2aeb0f9_3` | 3 | 2026-12-09 |
-| root_base | 6.40.04 | `cxx23_h66be262_3` | 3 | 2026-12-10 |
-| root_base | 6.42.00 | `cxx20_h3484711_0` | 0 | 2026-11-26 |
-| root_base | 6.42.00 | `cxx23_h4f4616b_0` | 0 | 2026-11-26 |
-| root_base | 6.42.00 | `cxx20_h1c627e7_1` | 1 | 2026-12-09 |
-| root_base | 6.42.00 | `cxx23_hd69d2a1_1` | 1 | 2026-12-09 |
 | rootegpythia6 | 0.1 | `h0f831da_12` | 12 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `h1acc638_12` | 12 | 2026-10-17 |
 | rootegpythia6 | 0.1 | `h1fb7882_12` | 12 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `he694b7a_12` | 12 | 2026-10-17 |
 | rootegpythia6 | 0.1 | `h0f831da_13` | 13 | 2026-11-27 |
+| rootegpythia6 | 0.1 | `h0fd5002_13` | 13 | 2026-12-23 |
 | rootegpythia6 | 0.1 | `h1acc638_13` | 13 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `h1fb7882_13` | 13 | 2026-11-27 |
 | rootegpythia6 | 0.1 | `he694b7a_13` | 13 | 2026-11-27 |
+| rootegpythia6 | 0.1 | `heabe69f_13` | 13 | 2026-12-23 |
 | shannon | 0.5.0 | `h300e7cd_0` | 0 | 2026-10-20 |
 | shannon | 0.5.0 | `h300e7cd_1` | 1 | 2026-10-26 |
 | shannon | 0.5.0 | `h300e7cd_2` | 2 | 2026-11-02 |
@@ -807,15 +806,19 @@
 | shannon | 0.5.0 | `h300e7cd_4` | 4 | 2026-11-23 |
 | shannon | 0.5.0 | `h300e7cd_5` | 5 | 2026-11-27 |
 | shannon | 0.5.0 | `h300e7cd_6` | 6 | 2026-11-30 |
+| shannon | 0.5.0 | `h300e7cd_7` | 7 | 2026-12-23 |
 | shipdatamodel | 0.6.0 | `h0f831da_1` | 1 | 2026-11-27 |
 | shipdatamodel | 0.6.0 | `h1acc638_1` | 1 | 2026-10-17 |
 | shipdatamodel | 0.6.0 | `h1fb7882_1` | 1 | 2026-11-27 |
 | shipdatamodel | 0.6.0 | `he694b7a_1` | 1 | 2026-10-17 |
 | shipdatamodel | 0.7.0 | `h0f831da_0` | 0 | 2026-12-17 |
+| shipdatamodel | 0.7.0 | `h0fd5002_0` | 0 | 2026-12-23 |
 | shipdatamodel | 0.7.0 | `h1fb7882_0` | 0 | 2026-12-17 |
 | shipgeometry | 0.2.1 | `h300e7cd_5` | 5 | 2026-10-17 |
 | shipgeometry | 0.3.0 | `h300e7cd_0` | 0 | 2026-10-20 |
 | shipgeometry | 0.3.0 | `h300e7cd_1` | 1 | 2026-11-02 |
+| shipgeometry | 0.3.0 | `h300e7cd_2` | 2 | 2026-12-21 |
+| shipgeometry | 0.4.0 | `h300e7cd_0` | 0 | 2026-12-22 |
 | shipgeometryservice | 0.5.0 | `h300e7cd_0` | 0 | 2026-10-17 |
 | shipgeometryservice | 0.6.0 | `h300e7cd_0` | 0 | 2026-10-19 |
 | shipgeometryservice | 0.6.0 | `h300e7cd_1` | 1 | 2026-10-21 |
@@ -824,6 +827,7 @@
 | shipgeometryservice | 0.6.0 | `h91f2790_4` | 4 | 2026-11-27 |
 | shipgeometryservice | 0.6.0 | `h91f2790_5` | 5 | 2026-11-28 |
 | shipgeometryservice | 0.6.0 | `h1e6e18b_6` | 6 | 2026-12-11 |
+| shipgeometryservice | 0.7.0 | `h007de6c_0` | 0 | 2026-12-22 |
 | trout | 0.3.0 | `h300e7cd_0` | 0 | 2026-10-19 |
 | trout | 0.3.1 | `h300e7cd_0` | 0 | 2026-10-20 |
 | trout | 0.3.1 | `h300e7cd_1` | 1 | 2026-10-21 |
@@ -836,18 +840,37 @@
 | trout | 0.4.0 | `h91f2790_2` | 2 | 2026-11-28 |
 | trout | 0.4.0 | `h91f2790_3` | 3 | 2026-11-30 |
 | trout | 0.4.0 | `h1e6e18b_4` | 4 | 2026-12-11 |
+| trout | 0.4.0 | `h1e6e18b_5` | 5 | 2026-12-23 |
 
 ## osx-arm64
 
 | Package | Version | Build | Build number | Uploaded |
 |---------|---------|-------|--------------|----------|
+| field-service | 0.6.1 | `he228dfb_1` | 1 | 2026-12-27 |
+| field-service-acts | 0.6.1 | `h5023b3c_1` | 1 | 2026-12-27 |
+| field-service-core | 0.6.1 | `h562394b_1` | 1 | 2026-12-27 |
+| field-service-g4 | 0.6.1 | `h5023b3c_1` | 1 | 2026-12-27 |
+| field-service-mapio | 0.6.1 | `h5023b3c_1` | 1 | 2026-12-27 |
+| field-service-tools | 0.6.1 | `h33f5623_1` | 1 | 2026-12-27 |
 | genie | 3.06.02 | `pythia6_81632e4_12` | 12 | 2026-12-15 |
+| genie | 3.06.02 | `pythia6_8d7d5d7_12` | 12 | 2026-12-24 |
+| genie | 3.06.02 | `pythia6_d87a408_12` | 12 | 2026-12-24 |
+| genie | 3.06.02 | `pythia8_16481e5_12` | 12 | 2026-12-24 |
 | genie | 3.06.02 | `pythia8_5ed051b_12` | 12 | 2026-12-15 |
+| genie | 3.06.02 | `pythia8_9040c29_12` | 12 | 2026-12-24 |
+| geometry-service-core | 0.7.0 | `h562394b_0` | 0 | 2026-12-22 |
+| geometry-service-g4 | 0.7.0 | `h46b99d8_0` | 0 | 2026-12-22 |
 | mp-units | 2.5.0 | `h3d48270_6` | 6 | 2026-12-15 |
 | pythia6 | 6.4.28 | `h490a565_10` | 10 | 2026-12-15 |
 | rootegpythia6 | 0.1 | `h43925a7_13` | 13 | 2026-12-15 |
+| rootegpythia6 | 0.1 | `h743d4b3_13` | 13 | 2026-12-24 |
+| rootegpythia6 | 0.1 | `h818231b_13` | 13 | 2026-12-24 |
+| shipdatamodel | 0.7.0 | `h743d4b3_0` | 0 | 2026-12-27 |
 | shipgeometry | 0.3.0 | `h3d48270_1` | 1 | 2026-12-15 |
+| shipgeometry | 0.3.0 | `h3d48270_2` | 2 | 2026-12-21 |
+| shipgeometry | 0.4.0 | `h3d48270_0` | 0 | 2026-12-22 |
 | shipgeometryservice | 0.6.0 | `h562394b_6` | 6 | 2026-12-15 |
+| shipgeometryservice | 0.7.0 | `h3a2bf70_0` | 0 | 2026-12-22 |
 
 ## noarch
 
@@ -865,6 +888,7 @@
 | ship-ci-metrics | 0.1.0 | `pyh4616a5c_0` | 0 | 2026-07-03 |
 | ship-field-maps | 0.1.0 | `h4616a5c_0` | 0 | 2026-10-20 |
 | ship-field-maps | 0.1.1 | `h4616a5c_0` | 0 | 2026-10-22 |
+| ship-field-maps | 0.2.0 | `h4616a5c_0` | 0 | 2026-12-22 |
 | ship-random | 0.1.0 | `h4616a5c_0` | 0 | 2026-10-05 |
 | ship-random | 0.2.0 | `h4616a5c_0` | 0 | 2026-10-05 |
 | ship-random | 0.2.0 | `hcf0848a_1` | 1 | 2026-10-17 |
