@@ -19,7 +19,7 @@ source:
 # Governs the genie output. genie-data sets its own number, so a rebuild of
 # genie (e.g. a channel-drift bump here) does not re-upload the data tables.
 build:
-  number: 12
+  number: 13
 
 outputs:
   - package:

@@ -13,7 +13,7 @@ source:
     - root-6.42-tgeometry.patch
 
 build:
-  number: 31
+  number: 32
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"
