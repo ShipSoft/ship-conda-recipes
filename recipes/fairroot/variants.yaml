@@ -14,4 +14,4 @@ libboost-devel:
 # it, and geant3, fairroot and fairship have to agree (ci/check-variant-lockstep.py).
 # Move to 2.3 together once geant4-vmc 6.9 is on conda-forge.
 vmc:
-  - "2.2"
+  - "2.3"
