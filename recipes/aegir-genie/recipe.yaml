@@ -1,5 +1,5 @@
 context:
-  version: "0.4.0"
+  version: "0.5.0"
 
 package:
   name: aegir-genie
@@ -7,10 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/aegir-genie/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 3c9b6894a933d4e1297d2493ad81399aca5793e9a2c31eafdeb4f1f5896aaa64
+  sha256: c885d0d4bdf03524e10641682b80baff292aa651d63ebe4e838cedc6c4f1ca8d
 
 build:
-  number: 9
+  number: 0
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
@@ -29,16 +29,18 @@ requirements:
   host:
     # The SHiP packages are capped at the next minor, which may break the API
     # while they are 0.x, matching the find_package ranges in CMakeLists.txt.
-    - shipdatamodel >=0.6,<0.7
+    - shipdatamodel >=0.7,<0.8
     # phlex 0.5 changed the API this release uses; lift the cap with
     # the first release ported to it.
     - phlex >=0.4.1,<0.5
-    # In step with aegir 0.5: both plugins load into one process and share
-    # one copy of the library and its geometry thread.
-    - shipgeometryservice >=0.6,<0.7
+    # In step with aegir 0.7: both plugins load into one process and share
+    # one copy of the library and its geometry thread. Brings
+    # geometry-service-core.
+    - geometry-service-g4 >=0.7,<0.8
     # genie_source builds on aegir's installed generator-source helper
-    # (aegir::source_helper), declared in SHiP::aegir since 0.5.
-    - aegir >=0.6,<0.7
+    # (aegir::source_helper). 0.7.1: 0.7.0's installed CMake config asks
+    # for data-model 0.6.
+    - aegir >=0.7.1,<0.8
     # SHiP::random::PhiloxRng, the per-event reseeding RNG.
     - ship-random >=0.4,<0.5
     - root_base >=6.42
@@ -70,7 +72,7 @@ requirements:
   run:
     # aegir has no run_exports. The genie workflows load aegir's plugins,
     # and aegir 0.x only promises a stable source helper within a minor.
-    - aegir >=0.6,<0.7
+    - aegir >=0.7.1,<0.8
 
 tests:
   - script:
