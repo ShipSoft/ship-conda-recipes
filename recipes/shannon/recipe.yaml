@@ -14,7 +14,7 @@ source:
     - patches/0001-use-ROOT-RFile-with-ROOT-6.42.patch
 
 build:
-  number: 7
+  number: 8
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64

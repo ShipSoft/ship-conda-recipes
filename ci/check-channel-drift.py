@@ -1068,10 +1068,10 @@ def render(
             "still on the ship channel. The channel comes first with strict "
             "priority, so the solver never sees the newer conda-forge build. "
             "Neither PR fixes this: delete every build of the package in the "
-            "subdir it is stored in with `DELETE /api/v1/delete/"
-            "ship-experiment/stable/<subdir>/<file>`. When we yanked builds in "
-            "the prefix.dev web UI, they stayed in `repodata.json` and the "
-            "solver kept picking them. A build marked *keep* is a noarch build "
+            "subdir it is stored in with `scripts/delete-channel-builds.py "
+            "--package <name> --subdir <subdir>` (re-run with `--confirm` "
+            "after checking the dry-run output; UI yanking leaves builds in "
+            "`repodata.json`). A build marked *keep* is a noarch build "
             "that conda-forge doesn't replace on every platform; deleting it "
             "would remove the package from the platforms listed, so don't.",
             "",

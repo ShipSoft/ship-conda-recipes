@@ -43,3 +43,11 @@ c_stdlib_version:
 # geant4-vmc, vgm and geomodel builds for the new version.
 geant4:
   - "11.5.0"
+
+# Boost follows conda-forge's libboost migration (currently 1.90) rather than
+# the newest unmigrated Boost release on conda-forge. Pinning it globally
+# keeps fairroot, fairship, phlex, and the Amaru stack aligned with
+# conda-forge's acts-core and prevents free solves from grabbing unmigrated
+# Boost releases. Move when conda-forge's libboost migration advances.
+libboost-devel:
+  - "1.90"
