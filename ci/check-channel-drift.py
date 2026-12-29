@@ -5,11 +5,12 @@ For every package published to the prefix.dev/ship-experiment/stable
 channel we look at the build the solver would actually pick (highest
 version, then highest build number) and inspect its ``depends`` entries.
 When a dependency carries an upper version bound (a ``<`` / ``<=`` from an
-upstream ``run_exports`` pin) and the *current* conda-forge release of that
-dependency has moved past the bound, the ship build is stale: a fresh
-rebuild would pin a newer range, so the package needs rebuilding to stay
-co-installable with freshly built siblings (e.g. in the dev-source
-workflows).
+upstream ``run_exports`` pin) and conda-forge's target for that dependency
+has moved past the bound, the ship build is stale: a fresh rebuild would pin
+a newer range, so the package needs rebuilding to stay co-installable with
+freshly built siblings (e.g. in the dev-source workflows). The target is the
+newest release, capped at conda-forge's global pinning and active migrations
+where those govern the package, because that is what a rebuild resolves.
 
 This catches drift that the binary dev-build signal misses: a free ``*``
 solve simply co-selects the older, mutually-compatible builds and stays
@@ -19,6 +20,9 @@ Some pins are ours, not conda-forge's: a dependency named by a recipe's
 ``variants.yaml`` is held at a value we choose, so a rebuild reproduces the
 same pin and only a lockstep bump of every ``variants.yaml`` advances it.
 Those are reported separately and never trigger a ``build.number`` bump.
+The same goes for a dependency the recipe caps in its own ``host:`` block
+(``phlex <0.5``) below the target, and for every pin of a recipe listed in
+``FROZEN_RECIPES``.
 
 Only packages that a recipe under ``recipes/`` still builds are checked for
 stale pins. Builds of retired recipes (acts-ship) may stay on the channel for
@@ -67,7 +71,7 @@ from pathlib import Path
 
 import yaml
 from rattler import MatchSpec, Version, VersionSpec
-from recipe_parsing import read_global_pinned_keys, read_variants, recipe_names
+from recipe_parsing import host_specs, read_global_pinned_keys, read_variants, recipe_names
 
 SHIP_REPODATA = "https://prefix.dev/ship-experiment/stable/{subdir}/repodata.json"
 CONDA_FORGE_CHANNELDATA = "https://conda.anaconda.org/conda-forge/channeldata.json"
@@ -116,6 +120,16 @@ VARIANT_RUN_NAMES: dict[str, tuple[str, ...]] = {
 # Variant keys that should never be flagged for variant drift even if
 # conda-forge's pinning moves past them. Keep small and documented.
 IGNORE_VARIANT_DRIFT: set[str] = set()
+
+# Recipes whose published builds stay as they are on purpose because a rebuild
+# cannot solve. Their drift is reported but never bumped. Keyed by recipe
+# directory; drop an entry once its reason goes away.
+FROZEN_RECIPES: dict[str, str] = {
+    # aegir-genie 0.4.0 caps aegir and shipdatamodel below 0.7, but
+    # field-service 0.6.1 needs shipdatamodel 0.7. Remove with the first
+    # aegir-genie release that supports shipdatamodel 0.7.
+    "aegir-genie": "0.4.0 caps aegir and shipdatamodel below 0.7, which no longer solves",
+}
 
 
 # --- conda version ordering (delegated to rattler) --------------------------
@@ -521,6 +535,51 @@ def variant_pinned_deps(recipe: Path) -> frozenset[str]:
     return frozenset(pinned)
 
 
+@functools.lru_cache(maxsize=None)
+def _recipe_host_specs(recipe: Path) -> dict[str, list[str]]:
+    return host_specs(recipe) if recipe.is_file() else {}
+
+
+def recipe_caps(recipe: Path, dep: str, target: str) -> bool:
+    """True when the recipe's own ``host:`` spec for ``dep`` excludes ``target``.
+
+    A cap such as ``phlex >=0.4.1,<0.5`` or ``acts-core 48.*`` keeps a rebuild
+    on the old series, so it reproduces the same run_exports pin. The runtime
+    name in ``depends`` is matched against its ``-devel`` host name too
+    (``libboost`` against ``libboost-devel``).
+    """
+    names = [dep] + [k for k, v in VARIANT_RUN_NAMES.items() if dep in v and k != dep]
+    specs = _recipe_host_specs(recipe)
+    for name in names:
+        for spec in specs.get(name, []):
+            if not spec or spec == "*":
+                continue
+            try:
+                if not VersionSpec(spec).matches(Version(target)):
+                    return True
+            except Exception:  # noqa: BLE001 - templated or odd spec
+                continue
+    return False
+
+
+def hold_reason(recipe: Path | None, dep: str, target: str) -> str | None:
+    """Why a rebuild would not refresh this pin, or None if it would.
+
+    ``frozen``: the recipe is in FROZEN_RECIPES. ``variants``: the pin comes
+    from our ``variants.yaml`` / ``global-variants.yaml``. ``recipe``: the
+    recipe's own ``host:`` spec caps the dependency below the target.
+    """
+    if recipe is None:
+        return None
+    if recipe.parent.name in FROZEN_RECIPES:
+        return "frozen"
+    if dep in variant_pinned_deps(recipe):
+        return "variants"
+    if recipe_caps(recipe, dep, target):
+        return "recipe"
+    return None
+
+
 def variant_pins() -> tuple[dict[str, tuple[str, list[Path]]], dict[str, dict[str, list[Path]]]]:
     """Return ``(pins, inconsistent)`` across every recipe's variants.yaml.
 
@@ -771,20 +830,20 @@ def detect_shadowed(
     return rows, failed
 
 
-def split_rows(rows: list[tuple]) -> tuple[list[tuple], list[tuple]]:
-    """Partition rows into (rebuild refreshes these, held by our variants.yaml)."""
+def split_rows(rows: list[tuple]) -> tuple[list[tuple], list[tuple], list[tuple], list[tuple]]:
+    """Partition rows by ``hold_reason``.
+
+    Returns ``(stale, pinned, capped, frozen)``: a rebuild refreshes
+    ``stale``; ``pinned`` is held by our variants, ``capped`` by a recipe's
+    own ``host:`` spec, and ``frozen`` belongs to a recipe in FROZEN_RECIPES.
+    """
     mapping = recipe_name_map()
-    stale, pinned = [], []
+    buckets: dict[str | None, list[tuple]] = {
+        None: [], "variants": [], "recipe": [], "frozen": []}
     for row in rows:
-        name, _rec, dep_name = row[0], row[1], row[2]
-        recipe = mapping.get(name)
-        target = (
-            pinned
-            if recipe is not None and dep_name in variant_pinned_deps(recipe)
-            else stale
-        )
-        target.append(row)
-    return stale, pinned
+        name, _rec, dep_name, _constraint, target = row
+        buckets[hold_reason(mapping.get(name), dep_name, target)].append(row)
+    return buckets[None], buckets["variants"], buckets["recipe"], buckets["frozen"]
 
 
 def _dep_table(rows: list[tuple]) -> list[str]:
@@ -837,7 +896,7 @@ def render(
     if scope:
         lines += [SCOPE_NOTES[scope], ""]
 
-    stale, pinned = split_rows(rows)
+    stale, pinned, capped, frozen = split_rows(rows)
 
     if stale:
         pkgs = sorted({name for name, *_ in stale})
@@ -864,6 +923,34 @@ def render(
             *_dep_table(pinned),
             "",
         ]
+
+    if capped:
+        pkgs = sorted({name for name, *_ in capped})
+        lines += [
+            "## Pins capped by our own recipes",
+            "",
+            f"**{len(capped)}** pin(s) across **{len(pkgs)}** package(s) are "
+            "capped by the recipe's own `host:` spec (e.g. `phlex <0.5`), so a "
+            "rebuild reproduces them. Lift the cap in the recipe to advance "
+            "them; no `build.number` bump is made for these.",
+            "",
+            *_dep_table(capped),
+            "",
+        ]
+
+    if frozen:
+        lines += [
+            "## Frozen recipes",
+            "",
+            "These recipes are listed in `FROZEN_RECIPES` in "
+            "`ci/check-channel-drift.py` because a rebuild cannot solve. "
+            "Their drift is shown but never bumped.",
+            "",
+        ]
+        mapping = recipe_name_map()
+        for recipe_name in sorted({mapping[name].parent.name for name, *_ in frozen}):
+            lines.append(f"- `{recipe_name}`: {FROZEN_RECIPES[recipe_name]}")
+        lines += ["", *_dep_table(frozen), ""]
 
     if variant_rows:
         lines += [
@@ -960,19 +1047,21 @@ def group_by_recipe(rows: list[tuple]) -> dict[Path, dict[str, set[str]]]:
 
 def bump_affected(rows: list[tuple]) -> str:
     """Bump build.number once per affected recipe; return a summary."""
-    grouped = group_by_recipe(rows)
-    bumped, manual, pinned = [], [], []
+    stale, pinned, capped, frozen = split_rows(rows)
+    grouped = group_by_recipe(stale)
+    bumped, manual = [], []
     for recipe, entry in sorted(grouped.items()):
         pkgs = ", ".join(sorted(entry["pkgs"]))
-        deps = entry["deps"]
-        if not deps - variant_pinned_deps(recipe):
-            pinned.append((pkgs, recipe.parent.name, sorted(deps)))
-            continue
         new = bump_build_number(recipe)
         if new is None:
             manual.append((pkgs, recipe.parent.name))
         else:
             bumped.append((pkgs, recipe.parent.name, new))
+    pinned = [
+        (", ".join(sorted(e["pkgs"])), r.parent.name, sorted(e["deps"]))
+        for r, e in sorted(group_by_recipe(pinned + capped + frozen).items())
+        if r not in grouped
+    ]
 
     out = ["", "## Rebuild actions", ""]
     if bumped:
@@ -985,9 +1074,10 @@ def bump_affected(rows: list[tuple]) -> str:
         out.append("")
     if pinned:
         out.append(
-            "Not bumped — flagged only for pins held by our own "
-            "`variants.yaml` / `global-variants.yaml`, which a rebuild "
-            "reproduces unchanged. Advance these by bumping the pin "
+            "Not bumped — flagged only for pins a rebuild reproduces "
+            "unchanged: held by our own `variants.yaml` / "
+            "`global-variants.yaml`, capped by the recipe's `host:` spec, or "
+            "in a frozen recipe. Advance these by moving the pin or cap "
             "deliberately instead:"
         )
         out += [

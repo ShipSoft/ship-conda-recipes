@@ -1,7 +1,8 @@
 name: Channel drift
 
-# Detect ship-channel packages whose conda-forge pins have fallen behind the
-# current conda-forge release (a stale run_exports bound). Unlike the binary
+# Detect ship-channel packages whose conda-forge pins have fallen behind what
+# a rebuild would resolve: conda-forge's newest release, capped at its global
+# pinning and active migrations (a stale run_exports bound). Unlike the binary
 # dev-build signal — which stays green because a free `*` solve co-selects the
 # older, mutually-compatible builds — this compares each published build's pins
 # against conda-forge and flags what needs rebuilding. On drift it bumps the
@@ -10,7 +11,8 @@ name: Channel drift
 #
 # Pins we hold ourselves in a recipe's variants.yaml (root_base) are exempt: a
 # rebuild reproduces them unchanged, so they get a separate PR that advances
-# the pin across every recipe in lockstep instead.
+# the pin across every recipe in lockstep instead. Caps in a recipe's own
+# host: block (phlex <0.5) and recipes in FROZEN_RECIPES are only reported.
 #
 # Channel packages no recipe builds any more (upstreamed to conda-forge) cannot
 # be rebuilt. If conda-forge has a newer build of one, ours shadows it, because

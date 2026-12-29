@@ -106,35 +106,37 @@ def recipe_names(recipe: Path) -> list[str]:
     return names
 
 
-def _extract_dep_names(entries: Any) -> set[str]:
-    """Collect package names from a requirements list, including conditionals."""
-    deps: set[str] = set()
+def _extract_dep_specs(entries: Any, out: dict[str, list[str]]) -> None:
+    """Collect ``name -> [version spec, ...]`` from a requirements list.
+
+    Includes ``if:``/``then:``/``else:`` branches. A bare name records an empty
+    spec; Jinja entries (``${{ pin_compatible(...) }}``) are skipped.
+    """
     if not isinstance(entries, list):
         entries = [entries] if entries is not None else []
     for entry in entries:
         if isinstance(entry, dict):
             for branch in ("then", "else"):
                 if branch in entry:
-                    deps.update(_extract_dep_names(entry[branch]))
+                    _extract_dep_specs(entry[branch], out)
         elif isinstance(entry, str):
             tok = entry.strip().split()
             if tok and not tok[0].startswith("${{"):
-                deps.add(tok[0])
-    return deps
+                out.setdefault(tok[0], []).append(tok[1] if len(tok) > 1 else "")
 
 
-def host_deps(recipe: Path) -> set[str]:
-    """Dependency names appearing in any ``host:`` block of a recipe.
+def host_specs(recipe: Path) -> dict[str, list[str]]:
+    """Version specs of every ``host:`` dependency of a recipe, by name.
 
     Multi-output recipes (including staging outputs) have their ``host:``
     blocks pooled, since one ``variants.yaml`` governs the entire recipe.
     ``if:``/``then:``/``else:`` branches are included.
     """
     data = _load_yaml(recipe)
-    deps: set[str] = set()
+    specs: dict[str, list[str]] = {}
     reqs = data.get("requirements")
     if isinstance(reqs, dict):
-        deps.update(_extract_dep_names(reqs.get("host")))
+        _extract_dep_specs(reqs.get("host"), specs)
     outputs = data.get("outputs")
     if isinstance(outputs, list):
         for out in outputs:
@@ -142,5 +144,10 @@ def host_deps(recipe: Path) -> set[str]:
                 continue
             out_reqs = out.get("requirements")
             if isinstance(out_reqs, dict):
-                deps.update(_extract_dep_names(out_reqs.get("host")))
-    return deps
+                _extract_dep_specs(out_reqs.get("host"), specs)
+    return specs
+
+
+def host_deps(recipe: Path) -> set[str]:
+    """Dependency names appearing in any ``host:`` block of a recipe."""
+    return set(host_specs(recipe))

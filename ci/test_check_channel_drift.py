@@ -438,12 +438,14 @@ class _TempRecipes(unittest.TestCase):
         drift.RECIPES_DIR = self.recipes
         drift.GLOBAL_VARIANTS = self.recipes / "global-variants.yaml"
         drift.variant_pinned_deps.cache_clear()
+        drift._recipe_host_specs.cache_clear()
         self.addCleanup(self._restore)
 
     def _restore(self):
         drift.RECIPES_DIR = self._orig_dir
         drift.GLOBAL_VARIANTS = self._orig_global
         drift.variant_pinned_deps.cache_clear()
+        drift._recipe_host_specs.cache_clear()
         self._tmp.cleanup()
 
     def write(self, dirname, recipe: str, variants: str | None = None) -> Path:
@@ -457,6 +459,7 @@ class _TempRecipes(unittest.TestCase):
     def write_global(self, content: str) -> Path:
         drift.GLOBAL_VARIANTS.write_text(textwrap.dedent(content).lstrip())
         drift.variant_pinned_deps.cache_clear()
+        drift._recipe_host_specs.cache_clear()
         return drift.GLOBAL_VARIANTS
 
     @staticmethod
@@ -621,7 +624,7 @@ class VariantPinTest(_TempRecipes):
 
     def test_split_rows_partitions_on_the_owning_recipe(self):
         self.simple("alpha", ROOT_PIN)
-        stale, pinned = drift.split_rows([
+        stale, pinned, *_ = drift.split_rows([
             self.row("alpha", "root_base"),
             self.row("alpha", "gsl"),
         ])
@@ -643,7 +646,7 @@ class VariantPinTest(_TempRecipes):
         # run_export), so that is the dependency a rebuild would not refresh.
         recipe = self.simple("fairroot", 'libboost-devel:\n  - "1.90"\n')
         self.assertIn("libboost", drift.variant_pinned_deps(recipe))
-        stale, pinned = drift.split_rows([self.row("fairroot", "libboost")])
+        stale, pinned, *_ = drift.split_rows([self.row("fairroot", "libboost")])
         self.assertEqual((stale, [r[2] for r in pinned]), ([], ["libboost"]))
 
     def test_ignored_variant_drift_key_is_skipped(self):
@@ -717,10 +720,84 @@ class VariantPinTest(_TempRecipes):
         """)
         recipe = self.simple("aegir")
         self.assertIn("geant4", drift.variant_pinned_deps(recipe))
-        stale, pinned = drift.split_rows([self.row("aegir", "geant4")])
+        stale, pinned, *_ = drift.split_rows([self.row("aegir", "geant4")])
         self.assertEqual((stale, [r[2] for r in pinned]), ([], ["geant4"]))
         drift.bump_affected([self.row("aegir", "geant4")])
         self.assertIn("  number: 2\n", recipe.read_text())
+
+    def host(self, dirname, *specs, number=2):
+        body = "".join(f"    - {s}\n" for s in specs)
+        return self.write(
+            dirname,
+            f"package:\n  name: {dirname}\n\nbuild:\n  number: {number}\n\n"
+            f"requirements:\n  host:\n{body}",
+        )
+
+    @staticmethod
+    def cf_row(pkg, dep, constraint, target):
+        rec = {"name": pkg, "version": "0.1.0", "build_number": 2, "build": "h0_2"}
+        return (pkg, rec, dep, constraint, target)
+
+    def test_recipe_host_cap_holds_the_pin(self):
+        # Regression (#332): trout caps phlex below 0.5 and fairship caps
+        # acts-core at 48.*, so a rebuild reproduces the old pins.
+        trout = self.host("trout", "phlex >=0.4.1,<0.5")
+        fairship = self.host("fairship", "acts-core 48.*")
+        rows = [
+            self.cf_row("trout", "phlex", ">=0.4.3,<0.5.0a0", "0.5.0"),
+            self.cf_row("fairship", "acts-core", ">=48.5.0,<48.5.1.0a0", "49.1.0"),
+        ]
+        stale, pinned, capped, frozen = drift.split_rows(rows)
+        self.assertEqual((stale, pinned, frozen), ([], [], []))
+        self.assertEqual([r[2] for r in capped], ["phlex", "acts-core"])
+        report = drift.bump_affected(rows)
+        self.assertIn("  number: 2\n", trout.read_text())
+        self.assertIn("  number: 2\n", fairship.read_text())
+        self.assertIn("`trout` (phlex)", report)
+        self.assertIn("## Pins capped by our own recipes", drift.render(rows, [], {}))
+
+    def test_cap_within_reach_does_not_hold(self):
+        # A lower bound only, or a cap the target satisfies, lets a rebuild
+        # move on, so the pin is stale.
+        recipe = self.host("shannon", "phlex >=0.4.1", "fmt <13")
+        rows = [
+            self.cf_row("shannon", "phlex", ">=0.4.3,<0.5.0a0", "0.5.0"),
+            self.cf_row("shannon", "fmt", ">=12.1.0,<12.2.0a0", "12.2.1"),
+        ]
+        stale, *_ = drift.split_rows(rows)
+        self.assertEqual([r[2] for r in stale], ["phlex", "fmt"])
+        drift.bump_affected(rows)
+        self.assertIn("  number: 3\n", recipe.read_text())
+
+    def test_devel_host_cap_holds_the_runtime_pin(self):
+        self.host("fairroot", "libboost-devel 1.90.*")
+        _, _, capped, _ = drift.split_rows(
+            [self.cf_row("fairroot", "libboost", ">=1.90.0,<1.91.0a0", "1.93.0")])
+        self.assertEqual([r[2] for r in capped], ["libboost"])
+
+    def test_frozen_recipe_is_never_bumped(self):
+        # Regression (#332): aegir-genie 0.4.0 can no longer solve, so its
+        # root_base drift is real but a rebuild cannot fix it.
+        recipe = self.host("aegir-genie", "root_base >=6.42")
+        rows = [self.cf_row("aegir-genie", "root_base", ">=6.42.0,<6.42.1.0a0", "6.42.02")]
+        with mock.patch.object(drift, "FROZEN_RECIPES", {"aegir-genie": "cannot solve"}):
+            stale, pinned, capped, frozen = drift.split_rows(rows)
+            self.assertEqual((stale, pinned, capped), ([], [], []))
+            self.assertEqual(len(frozen), 1)
+            report = drift.render(rows, [], {})
+            drift.bump_affected(rows)
+        self.assertIn("## Frozen recipes", report)
+        self.assertIn("- `aegir-genie`: cannot solve", report)
+        self.assertIn("  number: 2\n", recipe.read_text())
+
+    def test_variant_held_at_conda_forge_pinning_is_not_drift(self):
+        # Regression (#331): vmc 2.3 is released, but conda-forge's pinning is
+        # still 2.2, so the effective target matches our pin.
+        self.simple("geant3", 'vmc:\n  - "2.2"\n')
+        pins, _ = drift.variant_pins()
+        cf = drift.apply_pinning({"vmc": "2.3"}, {"vmc": "2.2"})
+        self.assertEqual(drift.detect_variant_drift(pins, cf), [])
+        self.assertEqual(len(drift.detect_variant_drift(pins, {"vmc": "2.3"})), 1)
 
     def test_bump_variants_rewrites_every_recipe_and_keeps_quoting(self):
         a = self.simple("alpha", ROOT_PIN)
