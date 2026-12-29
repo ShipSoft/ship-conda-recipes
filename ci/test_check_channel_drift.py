@@ -785,6 +785,15 @@ class VariantPinTest(_TempRecipes):
         drift.bump_affected(rows)
         self.assertIn("  number: 2\n", recipe.read_text())
 
+    def test_report_names_cover_depends_and_variant_keys(self):
+        self.simple("fairroot", 'libboost-devel:\n  - "1.90"\n')
+        self.write_global('geant4:\n  - "11.5.0"\n')
+        ship = {"fairroot": [{"depends": ["gsl >=2.8,<2.9.0a0", "vmc"]}]}
+        names = drift.report_names(ship)
+        self.assertLessEqual(
+            {"gsl", "vmc", "libboost-devel", "libboost", "geant4"}, names)
+        self.assertNotIn("gaudi", names)
+
     def test_frozen_recipe_is_never_bumped(self):
         # Regression (#332): aegir-genie 0.4.0 can no longer solve, so its
         # root_base drift is real but a rebuild cannot fix it.
@@ -1009,6 +1018,30 @@ class PinningAlignmentTest(unittest.TestCase):
         # No build in the pinned series: fall back to the pin.
         self.assertEqual(effective["fmt"], "12.1")
         self.assertTrue(drift.stale_constraint(">=2023.0,<2023.1.0a0", effective["tbb"]))
+
+    def test_in_series_target_ignores_platforms_we_do_not_build(self):
+        listings = {"tbb": [
+            cf_file("tbb", "2023.0.0", 0, "linux-64"),
+            cf_file("tbb", "2023.2.0", 0, "win-64"),
+            cf_file("tbb", "2024.0.0", 0, "linux-64"),
+        ]}
+        effective = drift.apply_pinning(
+            {"tbb": "2024.0.0"}, {"tbb": "2023"}, files_for=listings.get)
+        self.assertEqual(effective["tbb"], "2023.0.0")
+        self.assertFalse(drift.stale_constraint(">=2023.0,<2023.1.0a0", effective["tbb"]))
+
+    def test_apply_pinning_only_lists_needed_names(self):
+        def files_for(name):
+            if name != "tbb":
+                raise AssertionError(f"listed {name}")
+            return [cf_file("tbb", "2023.1.0", 0, "noarch")]
+        effective = drift.apply_pinning(
+            {"tbb": "2024.0.0", "gaudi": "40.0"},
+            {"tbb": "2023", "gaudi": "39.4"},
+            files_for=files_for,
+            needed={"tbb"},
+        )
+        self.assertEqual(effective, {"tbb": "2023.1.0", "gaudi": "39.4"})
 
     def test_apply_pinning_propagates_listing_errors(self):
         def broken(name):

@@ -412,10 +412,16 @@ def parse_conda_forge_pinning(tarball_bytes: bytes) -> dict[str, str]:
 
 
 def newest_in_series(files: list[dict] | None, pin: str) -> str | None:
-    """Highest version among ``files`` that matches ``pin.*``, or None."""
+    """Highest version among ``files`` that matches ``pin.*``, or None.
+
+    Only builds for a platform we build (``SUBDIRS``, noarch included) count:
+    a Windows-only release is not something a rebuild here can pick up.
+    """
     series = VersionSpec(f"{pin}.*")
     best = None
     for f in files or []:
+        if f.get("subdir") not in SUBDIRS:
+            continue
         try:
             v = Version(f["version"])
         except Exception:  # noqa: BLE001 - odd version string in the listing
@@ -426,7 +432,7 @@ def newest_in_series(files: list[dict] | None, pin: str) -> str | None:
 
 
 def apply_pinning(
-    cf: dict[str, str], pinning: dict[str, str], files_for=None
+    cf: dict[str, str], pinning: dict[str, str], files_for=None, needed=None
 ) -> dict[str, str]:
     """Cap ``cf`` versions at conda-forge's active pinning where governed.
 
@@ -437,6 +443,8 @@ def apply_pinning(
     the pinned series, so an in-series patch is still tracked. ``files_for``
     lists conda-forge's builds of a name (``conda_forge_files``); without it,
     or when the series has no build, the target is the pin itself.
+    ``needed`` limits the listings to names the report reads; every other
+    capped name gets the pin, so an unrelated listing can't fail the run.
     """
     out = dict(cf)
     for name, pin in pinning.items():
@@ -450,7 +458,8 @@ def apply_pinning(
         if not past:
             continue
         # A failed listing propagates: main() refuses to report on partial data.
-        in_series = newest_in_series(files_for(name), pin) if files_for else None
+        lookup = files_for and (needed is None or name in needed)
+        in_series = newest_in_series(files_for(name), pin) if lookup else None
         out[name] = in_series or pin
     return out
 
@@ -459,11 +468,41 @@ def conda_forge_pinning_versions() -> dict[str, str]:
     return parse_conda_forge_pinning(fetch_bytes(CONDA_FORGE_PINNING_TARBALL))
 
 
-def conda_forge_versions() -> dict[str, str]:
+def conda_forge_versions(needed: set[str] | None = None) -> dict[str, str]:
+    """conda-forge targets by name; see ``apply_pinning`` for ``needed``."""
     data = fetch_json(CONDA_FORGE_CHANNELDATA)
     raw = {name: meta.get("version") for name, meta in data.get("packages", {}).items()}
     pinning = conda_forge_pinning_versions()
-    return apply_pinning(raw, pinning, files_for=conda_forge_files)
+    return apply_pinning(raw, pinning, files_for=conda_forge_files, needed=needed)
+
+
+def _dep_name(dep: str) -> str:
+    try:
+        return MatchSpec(dep).name.normalized
+    except Exception:  # noqa: BLE001 - fallback for odd specs
+        return dep.split()[0]
+
+
+def report_names(ship: dict[str, list[dict]]) -> set[str]:
+    """Names whose conda-forge target the report can read.
+
+    The dependencies of our channel builds, every ``variants.yaml`` and
+    ``global-variants.yaml`` key, and the runtime names those keys hold.
+    """
+    names = {
+        _dep_name(dep)
+        for recs in ship.values()
+        for rec in recs
+        for dep in rec.get("depends", [])
+    }
+    files = [r.parent / "variants.yaml" for r in RECIPES_DIR.glob("*/recipe.yaml")]
+    files.append(GLOBAL_VARIANTS)
+    for path in files:
+        if path.is_file():
+            for key in read_variants(path):
+                names.add(key)
+                names.update(VARIANT_RUN_NAMES.get(key, ()))
+    return names
 
 
 def conda_forge_files(name: str) -> list[dict] | None:
@@ -1214,7 +1253,7 @@ def main() -> int:
         return 2
 
     try:
-        cf = conda_forge_versions()
+        cf = conda_forge_versions(report_names(ship))
     except Exception as exc:  # noqa: BLE001 - transient / network / archive error
         print(
             f"error: could not fetch conda-forge versions/pinning: {exc}; "
