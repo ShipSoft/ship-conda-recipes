@@ -1,5 +1,5 @@
 context:
-  version: "0.4.0"
+  version: "0.5.0"
 
 package:
   name: trout
@@ -7,10 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/Trout/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 093683d3d70ceed62f3977e27402f8599fc646abbf59cb4f98cc9e5a81da3d7f
+  sha256: d33996103d40c050576a9d77c270a2ec485b5651c76eec86d7886c52596f7755
 
 build:
-  number: 6
+  number: 0
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
@@ -27,15 +27,16 @@ requirements:
     - cmake
     - ninja
   host:
-    # 0.3.x uses the snake_case field names and SHiP namespace of data-model 0.6.
-    - shipdatamodel >=0.6
-    - shipgeometry
-    # 0.3.1 takes the world from geant4WorldLogical() as a reference (0.6).
-    - shipgeometryservice >=0.6,<0.7
+    # 0.5.x fills TrackFitResult's per-state times and links SHiP::DataModelIO,
+    # both new in data-model 0.7.
+    - shipdatamodel >=0.7,<0.8
+    # acts_geometry_provider reads the tracker stations that shipgeometry
+    # publishes from 0.4.0 on.
+    - shipgeometry >=0.4
     # 0.4 moved into the SHiP namespace, and a 0.x minor may break the API.
-    - field-service-core >=0.6,<0.7
-    - field-service-mapio >=0.6,<0.7
-    - field-service-acts >=0.6,<0.7
+    - field-service-core >=0.6.1,<0.7
+    - field-service-mapio >=0.6.1,<0.7
+    - field-service-acts >=0.6.1,<0.7
     # phlex 0.5 changed the API this release uses; lift the cap with
     # the first release ported to it.
     - phlex >=0.4.1,<0.5
@@ -45,14 +46,13 @@ requirements:
     # Upstream ACTS from conda-forge, not the acts-ship fork snapshot.
     # find_package(Acts 48) accepts only 48.x (SameMajorVersion).
     - acts-core >=48,<49
+    # Acts::PluginGeoModel, which reads the published tracker stations.
+    - acts-plugin-geomodel >=48,<49
     - root_base >=6.42
     # phlex/shipdatamodel are C++23; pin the matching ROOT variant so trout
     # and phlex stay co-installable (an unconstrained solve drifts down to
     # the C++20 ROOT build).
     - root_cxx_standard ==23
-    # acts_geometry_provider compiles against Geant4 headers directly.
-    - geant4
-    - clhep
     - random123
     - libboost-devel
     - tbb-devel

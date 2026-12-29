@@ -61,7 +61,7 @@ flowchart TD
     trout --> field-service
     trout --> phlex
     trout --> ship-random
-    trout --> shipgeometryservice
+    trout --> shipgeometry
     shannon --> phlex
     shannon --> ship-random
     shannon --> shipdatamodel
