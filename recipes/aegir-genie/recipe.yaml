@@ -67,10 +67,9 @@ requirements:
     - log4cpp
     - if: linux
       then: libnsl
-    # GeoModel consumers need both in host — see "Known upstream
-    # workarounds" in the README for the remove-when conditions.
+    # GeoModel consumers need it in host — see "Known upstream
+    # workarounds" in the README for the remove-when condition.
     - eigen-abi-devel
-    - nlohmann_json
 
 tests:
   - package_contents:
