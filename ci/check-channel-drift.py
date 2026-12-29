@@ -126,12 +126,7 @@ IGNORE_VARIANT_DRIFT: set[str] = set()
 # Recipes whose published builds stay as they are on purpose because a rebuild
 # cannot solve. Their drift is reported but never bumped. Keyed by recipe
 # directory; drop an entry once its reason goes away.
-FROZEN_RECIPES: dict[str, str] = {
-    # aegir-genie 0.4.0 caps aegir and shipdatamodel below 0.7, but
-    # field-service 0.6.1 needs shipdatamodel 0.7. Remove with the first
-    # aegir-genie release that supports shipdatamodel 0.7.
-    "aegir-genie": "0.4.0 caps aegir and shipdatamodel below 0.7, which no longer solves",
-}
+FROZEN_RECIPES: dict[str, str] = {}
 
 
 # --- conda version ordering (delegated to rattler) --------------------------
