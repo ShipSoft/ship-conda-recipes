@@ -411,13 +411,32 @@ def parse_conda_forge_pinning(tarball_bytes: bytes) -> dict[str, str]:
     return best
 
 
-def apply_pinning(cf: dict[str, str], pinning: dict[str, str]) -> dict[str, str]:
+def newest_in_series(files: list[dict] | None, pin: str) -> str | None:
+    """Highest version among ``files`` that matches ``pin.*``, or None."""
+    series = VersionSpec(f"{pin}.*")
+    best = None
+    for f in files or []:
+        try:
+            v = Version(f["version"])
+        except Exception:  # noqa: BLE001 - odd version string in the listing
+            continue
+        if series.matches(v) and (best is None or v > best):
+            best = v
+    return str(best) if best is not None else None
+
+
+def apply_pinning(
+    cf: dict[str, str], pinning: dict[str, str], files_for=None
+) -> dict[str, str]:
     """Cap ``cf`` versions at conda-forge's active pinning where governed.
 
     If ``cf[name]`` stays within ``pinning[name].*`` (e.g. pinning ``"2023"``
-    and latest ``"2023.1.0"``), keep the exact latest version; if ``cf[name]``
+    and latest ``"2023.1.0"``), keep the exact latest version. If ``cf[name]``
     has jumped past the active pinning (unmigrated release, e.g. ``1.93.0`` vs
-    ``1.90`` or ``12.2.1`` vs ``12.1``), cap at the pinning version.
+    ``1.90`` or ``12.2.1`` vs ``12.1``), the target is the newest release in
+    the pinned series, so an in-series patch is still tracked. ``files_for``
+    lists conda-forge's builds of a name (``conda_forge_files``); without it,
+    or when the series has no build, the target is the pin itself.
     """
     out = dict(cf)
     for name, pin in pinning.items():
@@ -425,12 +444,14 @@ def apply_pinning(cf: dict[str, str], pinning: dict[str, str]) -> dict[str, str]
         if not latest:
             continue
         try:
-            if VersionSpec(f"{pin}.*").matches(Version(latest)):
-                continue
-            if vcmp(latest, pin) > 0:
-                out[name] = pin
-        except Exception:  # noqa: BLE001
+            past = not VersionSpec(f"{pin}.*").matches(Version(latest)) and vcmp(latest, pin) > 0
+        except Exception:  # noqa: BLE001 - unparseable pin or version
             continue
+        if not past:
+            continue
+        # A failed listing propagates: main() refuses to report on partial data.
+        in_series = newest_in_series(files_for(name), pin) if files_for else None
+        out[name] = in_series or pin
     return out
 
 
@@ -442,7 +463,7 @@ def conda_forge_versions() -> dict[str, str]:
     data = fetch_json(CONDA_FORGE_CHANNELDATA)
     raw = {name: meta.get("version") for name, meta in data.get("packages", {}).items()}
     pinning = conda_forge_pinning_versions()
-    return apply_pinning(raw, pinning)
+    return apply_pinning(raw, pinning, files_for=conda_forge_files)
 
 
 def conda_forge_files(name: str) -> list[dict] | None:
@@ -546,9 +567,12 @@ def recipe_caps(recipe: Path, dep: str, target: str) -> bool:
     A cap such as ``phlex >=0.4.1,<0.5`` or ``acts-core 48.*`` keeps a rebuild
     on the old series, so it reproduces the same run_exports pin. The runtime
     name in ``depends`` is matched against its ``-devel`` host name too
-    (``libboost`` against ``libboost-devel``).
+    (``tbb`` against ``tbb-devel``), as are the -devel names in
+    VARIANT_RUN_NAMES.
     """
-    names = [dep] + [k for k, v in VARIANT_RUN_NAMES.items() if dep in v and k != dep]
+    names = [dep, f"{dep}-devel"] + [
+        k for k, v in VARIANT_RUN_NAMES.items() if dep in v and k != dep
+    ]
     specs = _recipe_host_specs(recipe)
     for name in names:
         for spec in specs.get(name, []):
@@ -1005,10 +1029,10 @@ def render(
             "still on the ship channel. The channel comes first with strict "
             "priority, so the solver never sees the newer conda-forge build. "
             "Neither PR fixes this: delete every build of the package in the "
-            "subdir it is stored in with `scripts/delete-channel-builds.py "
-            "--package <name> --subdir <subdir>` (re-run with `--confirm` "
-            "after checking the dry-run output; UI yanking leaves builds in "
-            "`repodata.json`). A build marked *keep* is a noarch build "
+            "subdir it is stored in with `DELETE /api/v1/delete/"
+            "ship-experiment/stable/<subdir>/<file>`. When we yanked builds in "
+            "the prefix.dev web UI, they stayed in `repodata.json` and the "
+            "solver kept picking them. A build marked *keep* is a noarch build "
             "that conda-forge doesn't replace on every platform; deleting it "
             "would remove the package from the platforms listed, so don't.",
             "",
