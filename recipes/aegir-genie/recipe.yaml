@@ -10,7 +10,7 @@ source:
   sha256: c885d0d4bdf03524e10641682b80baff292aa651d63ebe4e838cedc6c4f1ca8d
 
 build:
-  number: 0
+  number: 1
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
@@ -69,10 +69,6 @@ requirements:
     # workarounds" in the README for the remove-when conditions.
     - eigen-abi-devel
     - nlohmann_json
-  run:
-    # aegir has no run_exports. The genie workflows load aegir's plugins,
-    # and aegir 0.x only promises a stable source helper within a minor.
-    - aegir >=0.7.1,<0.8
 
 tests:
   - script:
