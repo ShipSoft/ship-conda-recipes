@@ -56,10 +56,9 @@ requirements:
     - fmt
     - mp-units
     - ms-gsl
-    # GeoModel consumers need both in host — see "Known upstream
-    # workarounds" in the README for the remove-when conditions.
+    # GeoModel consumers need it in host — see "Known upstream
+    # workarounds" in the README for the remove-when condition.
     - eigen-abi-devel
-    - nlohmann_json
   run_exports:
     - ${{ pin_subpackage('aegir', upper_bound='x.x') }}
 

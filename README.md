@@ -305,15 +305,13 @@ it can be dropped.
   unmigrated Boost releases (`1.93`) already appear on conda-forge. The global
   pin keeps every Boost-linking recipe on the migration. Advance it when
   conda-forge's libboost migration moves.
-- **`nlohmann_json` in `host:`** (aegir, aegir-genie, field-service,
-  trout):
-  `GeoModelToolsConfig.cmake` does `find_dependency(nlohmann_json 3.12.0)`,
-  but conda-forge geomodel-tools keeps nlohmann_json in host only (no run, no
-  run_exports) and nlohmann_json has no run_exports of its own — so any
-  package whose Config triggers `find_dependency(GeoModelTools)` at configure
-  time forces consumers to list nlohmann_json in host.
-  *Remove when* conda-forge geomodel-feedstock adds nlohmann_json to
-  geomodel-tools' `run:`.
+- **`nlohmann_json` in `host:`** (trout): trout 0.4.0 still uses
+  shipgeometry 0.3, whose `SHiPGeometryConfig.cmake` calls
+  `find_dependency(GeoModelTools)`, and `GeoModelToolsConfig.cmake` in turn
+  calls `find_dependency(nlohmann_json 3.12.0)`. geomodel-tools has listed
+  nlohmann_json in `run:` since 6.33.0 build 1, so trout no longer needs it
+  either; it stays only to avoid a rebuild for this change alone.
+  *Remove when* trout moves to geometry service 0.7.
 - **`libnsl` as an explicit dependency** (genie, aegir-genie): conda-forge
   log4cpp 1.1.4 underdeclares its libnsl runtime dependency
   (`liblog4cpp.so.5` has `DT_NEEDED libnsl.so.3` but the package only depends
