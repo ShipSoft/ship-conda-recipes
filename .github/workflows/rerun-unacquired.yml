@@ -1,0 +1,18 @@
+name: Re-run jobs that never got a runner
+
+# The macOS arm64 runners are often short of capacity, and a job that waits
+# too long is cancelled without having run. Re-run such runs.
+on:
+  workflow_run:
+    workflows: [Build and upload conda packages, Nightly main builds]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  rerun:
+    permissions:
+      actions: write  # re-run the run
+      checks: read    # read the jobs' annotations
+    # yamllint disable-line rule:line-length
+    uses: ShipSoft/.github/.github/workflows/rerun-unacquired.yml@358f54e883774c53df8263a22b0b4b7d1c77e288  # main
