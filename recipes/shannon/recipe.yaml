@@ -1,5 +1,5 @@
 context:
-  version: "0.5.0"
+  version: "0.6.0"
 
 package:
   name: shannon
@@ -7,14 +7,10 @@ package:
 
 source:
   url: https://github.com/ShipSoft/Shannon/archive/refs/tags/v${{ version }}.tar.gz
-  sha256: 883a7a46e43bdf5283cca6d3140226f99d1d25fc99f3a71b1d4693144cb168a7
-  patches:
-    # ROOT 6.42 moved RFile out of ROOT::Experimental. Drop with the next
-    # release, which carries the same change.
-    - patches/0001-use-ROOT-RFile-with-ROOT-6.42.patch
+  sha256: 3241fef3d72dbc2d6f3ab4fa64307b1005e3d3727718f718dc5173e130c43fb6
 
 build:
-  number: 8
+  number: 0
   skip:
     - win
     # Needs phlex 0.4, which conda-forge doesn't build for osx-arm64
@@ -33,9 +29,8 @@ requirements:
     - cmake
     - ninja
   host:
-    # 0.4.x uses the snake_case field names and the SHiP namespace that
-    # data-model 0.6 introduced.
-    - shipdatamodel >=0.6
+    # 0.6.x links SHiP::DataModelIO, the provenance library data-model 0.7 adds.
+    - shipdatamodel >=0.7,<0.8
     # phlex 0.5 changed the API this release uses; lift the cap with
     # the first release ported to it.
     - phlex >=0.4.1,<0.5
@@ -61,6 +56,7 @@ tests:
         - lib/libread_sim_file.so
         - lib/libdigitise_hits.so
         - lib/libdigitised_output_module.so
+        - lib/librntuple_entries_driver.so
         - share/shannon/workflows/**
 
 about:
