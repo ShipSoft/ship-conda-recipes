@@ -775,6 +775,16 @@ class VariantPinTest(_TempRecipes):
             [self.cf_row("fairroot", "libboost", ">=1.90.0,<1.91.0a0", "1.93.0")])
         self.assertEqual([r[2] for r in capped], ["libboost"])
 
+    def test_devel_host_cap_without_variant_mapping_holds(self):
+        # tbb-devel is not in VARIANT_RUN_NAMES, but its cap still keeps the
+        # tbb run_export where it is.
+        recipe = self.host("sim", "tbb-devel <2023")
+        rows = [self.cf_row("sim", "tbb", ">=2022.3,<2023.0a0", "2023.1.0")]
+        _, _, capped, _ = drift.split_rows(rows)
+        self.assertEqual([r[2] for r in capped], ["tbb"])
+        drift.bump_affected(rows)
+        self.assertIn("  number: 2\n", recipe.read_text())
+
     def test_frozen_recipe_is_never_bumped(self):
         # Regression (#332): aegir-genie 0.4.0 can no longer solve, so its
         # root_base drift is real but a rebuild cannot fix it.
@@ -981,6 +991,30 @@ class PinningAlignmentTest(unittest.TestCase):
                         ("libboost-devel", "1.90", "1.91"),
                     ],
                 )
+
+    def test_apply_pinning_tracks_newest_in_series_build(self):
+        # The newest release is past the pin, but the pinned series has a
+        # newer patch than the pin itself; that patch is the target.
+        listings = {
+            "tbb": [cf_file("tbb", v, 0, "linux-64")
+                    for v in ("2022.3.0", "2023.0.0", "2023.1.0", "2024.0.0")],
+            "fmt": [cf_file("fmt", "12.2.1", 0, "linux-64")],
+        }
+        effective = drift.apply_pinning(
+            {"tbb": "2024.0.0", "fmt": "12.2.1"},
+            {"tbb": "2023", "fmt": "12.1"},
+            files_for=listings.get,
+        )
+        self.assertEqual(effective["tbb"], "2023.1.0")
+        # No build in the pinned series: fall back to the pin.
+        self.assertEqual(effective["fmt"], "12.1")
+        self.assertTrue(drift.stale_constraint(">=2023.0,<2023.1.0a0", effective["tbb"]))
+
+    def test_apply_pinning_propagates_listing_errors(self):
+        def broken(name):
+            raise OSError("down")
+        with self.assertRaises(OSError):
+            drift.apply_pinning({"tbb": "2024.0.0"}, {"tbb": "2023"}, files_for=broken)
 
     def test_apply_pinning_caps_unmigrated_but_keeps_in_series_patch(self):
         raw = {
