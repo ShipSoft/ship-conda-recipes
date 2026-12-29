@@ -22,6 +22,20 @@
       "datasourceTemplate": "gitlab-tags",
       "registryUrlTemplate": "https://gitlab.cern.ch",
       "extractVersionTemplate": "^v?(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Update GENIE, whose tags look like R-3_08_00 while the recipe keeps the dotted version",
+      "managerFilePatterns": ["/^recipes\\/genie\\/recipe\\.yaml$/"],
+      "matchStrings": [
+        "version:\\s*\"(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\""
+      ],
+      "depNameTemplate": "genie",
+      "packageNameTemplate": "GENIE-MC/Generator",
+      "datasourceTemplate": "github-tags",
+      "currentValueTemplate": "R-{{{major}}}_{{{minor}}}_{{{patch}}}",
+      "versioningTemplate": "regex:^R-(?<major>\\d+)_(?<minor>\\d+)_(?<patch>\\d+)$",
+      "autoReplaceStringTemplate": "version: \"{{{replace '_' '.' (replace '^R-' '' newValue)}}}\""
     }
   ],
   "packageRules": [
@@ -32,10 +46,15 @@
         "ShipSoft/pythia6",
         "acts-project/covfie",
         "webbjm/acts",
-        "GENIE-MC/Generator",
         "GenFit/GenFit",
         "vmc-project/geant3"
       ],
+      "enabled": false
+    },
+    {
+      "description": "GENIE is handled by its own manager above; skip the generic GitHub manager's dotted-version match",
+      "matchPackageNames": ["GENIE-MC/Generator"],
+      "matchCurrentValue": "/^\\d/",
       "enabled": false
     }
   ]
