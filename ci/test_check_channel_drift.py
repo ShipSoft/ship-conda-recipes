@@ -749,11 +749,32 @@ class VariantPinTest(_TempRecipes):
         self.assertEqual([r[0] for r in pinned], ["fairroot"])
 
     def test_global_pin_held_if_any_output_lists_it_bare(self):
-        # Multi-output recipes pool their host: blocks; one bare entry is
-        # enough for the variant to apply.
+        # Multi-output recipes pool their outputs' host: blocks; one bare
+        # entry is enough for the variant to apply. The control constrains
+        # root_base in every output, so it is only right if the outputs are
+        # read: skipping them would leave the key unnamed and count it held.
         self.write_global('root_base:\n  - "6.42.02"\n')
-        recipe = self.host("mixed", "root_base >=6.42", "root_base")
-        self.assertIn("root_base", drift.variant_pinned_deps(recipe))
+        outputs = """
+            build:
+              number: 2
+
+            outputs:
+              - package:
+                  name: {name}-core
+                requirements:
+                  host:
+                    - root_base >=6.42
+              - package:
+                  name: {name}-io
+                requirements:
+                  host:
+                    - {second}
+        """
+        mixed = self.write("mixed", outputs.format(name="mixed", second="root_base"))
+        constrained = self.write(
+            "constrained", outputs.format(name="constrained", second="root_base >=6.42"))
+        self.assertIn("root_base", drift.variant_pinned_deps(mixed))
+        self.assertNotIn("root_base", drift.variant_pinned_deps(constrained))
 
     def host(self, dirname, *specs, number=2):
         body = "".join(f"    - {s}\n" for s in specs)
