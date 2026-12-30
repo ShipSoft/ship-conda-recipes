@@ -1,7 +1,0 @@
-# ROOT C++-standard variant; root_base is pinned deliberately — see
-# "ROOT C++ standard variants" in the README. conda-forge builds ROOT 6.42
-# for C++23 only.
-root_cxx_standard:
-  - "23"
-root_base:
-  - "6.42.02"

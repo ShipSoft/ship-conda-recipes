@@ -228,8 +228,9 @@ they are listed under `files:` (`lib/lib*.so`).
 
 conda-forge splits ROOT builds by C++ standard: consumers put `root_base` and
 the `root_cxx_standard` marker in `host:` and rely on `root_base`'s
-`run_exports`. Everything here builds against the cxx23 ROOT. Most
-ROOT-linking recipes set that through two keys in their `variants.yaml`:
+`run_exports`. Everything here builds against the cxx23 ROOT. The
+ROOT-linking recipes list both bare in `host:`, and `global-variants.yaml`
+sets them through two keys:
 
 - `root_cxx_standard` (`"23"`) is a variant key: it is folded into the
   package hash, constrains the `root_base` build selected in `host:`, and,
@@ -239,32 +240,30 @@ ROOT-linking recipes set that through two keys in their `variants.yaml`:
   its ROOT was built with), for the shipdist/CVMFS releases.
 - `root_base` must be pinned explicitly as well. A bare
   `root_base` host spec resolves, under `root_cxx_standard` 23, to the legacy
-  pre-cxx-split `root_base` 6.36.06 — that build declares no
+  pre-cxx-split `root_base` 6.36.06. That build declares no
   `root_cxx_standard` dependency, so it spuriously satisfies the C++23 marker
   and the solver prefers it. Pinning keeps every recipe on the same ROOT
   series, as conda-forge's global `root_base` pin does. Everything is on
-  `6.42.02`, which conda-forge builds for C++23 only. `recipes-dev/phlex` is
-  not part of the lockstep: it keeps its own series pin (`6.42`), matched to
-  the Amaru stack's lock files.
+  `6.42.02`, which conda-forge builds for C++23 only. `recipes-dev/phlex`
+  keeps its own series pin (`6.42`), matched to the Amaru stack's lock files.
+
+A variant only reaches a dependency listed bare in `host:` (or read as
+`${{ key }}`), so the two keys apply to fairroot, fairship, geant3, genfit,
+genie, photospp, rootegpythia6 and shipdatamodel, and to nothing that
+constrains ROOT with a version. With one copy of the pin, every recipe that
+links another one's ROOT (fairship and genie list rootegpythia6 in `host:`)
+gets the same build. `vmc` is held in `global-variants.yaml` for the same
+reason: geant3, fairroot and fairship have to agree on it, and conda-forge's
+geant4-vmc is built against 2.2.
 
 Because `root_base` is pinned by us rather than tracked to conda-forge, a
-rebuild reproduces the same pin — so the channel-drift check reports it apart
-from genuine stale pins and the `recipes` leg never bumps `build.number` for
-it. When conda-forge's pinning moves past the pin, the `variants` leg opens a
-separate `variant-drift` PR advancing it across every `variants.yaml` under
-`recipes/` at once, together with a `build.number` bump so the rebuilt
-packages supersede the old-variant builds instead of tying with them.
-That PR is a real ROOT upgrade rather than a routine refresh, so review it on
-its own merits. Every published
-ROOT-linking recipe carries the pin, rootegpythia6 included: fairship and genie list
-rootegpythia6 in `host:` and pin `root_base` themselves, so a rootegpythia6
-left to float to conda-forge's current ROOT either makes their host env
-unsolvable or sends the solver back to a pre-`root_base` build from the
-channel. `ci/check-variant-lockstep.py` enforces that at review time: every
-`root_base` value a recipe pins must be among the values of each ROOT-linking
-recipe in its `host:`. It runs as a prek hook and needs no network access.
-If recipes ever list two `root_base` values again, the channel-drift check
-treats it as a build matrix and opens no `variant-drift` PR for it.
+rebuild reproduces the same pin. The channel-drift check reports it apart
+from genuine stale pins, and the `recipes` leg never bumps `build.number` for
+it. When conda-forge moves past the pin, the report lists it under "Global
+pins behind conda-forge" and nothing is opened automatically: moving it is a
+ROOT upgrade, done by hand. Bump `root_base` in `global-variants.yaml` and
+`build.number` in the recipes it reaches, so the rebuilt packages supersede
+the old-variant builds instead of tying with them.
 
 For packages whose upstream build system sets no explicit C++ standard
 (photospp's autotools, GENIE's perl configure — both inherit ROOT's standard

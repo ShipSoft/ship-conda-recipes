@@ -1,6 +1,0 @@
-# ROOT C++-standard variant; root_base is pinned deliberately — see
-# "ROOT C++ standard variants" in the README.
-root_cxx_standard:
-  - "23"
-root_base:
-  - "6.42.02"
