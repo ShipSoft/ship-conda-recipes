@@ -52,7 +52,7 @@ tests:
         - cmake
         - ninja
     script:
-      - cmake -G Ninja -S test -B build -DCMAKE_PREFIX_PATH=${PREFIX}
+      - cmake -G Ninja -S test -B build -DCMAKE_PREFIX_PATH=${PREFIX} -DCMAKE_CXX_SCAN_FOR_MODULES=OFF
       - cmake --build build
       - ./build/mp_units_consumer
 

@@ -12,6 +12,7 @@ else
 fi
 cmake ${CMAKE_ARGS} -G Ninja -S ${SRC_DIR} -B build \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DSHIPRANDOM_BUILD_TESTS=${build_tests}
 cmake --build build --parallel ${CPU_COUNT}

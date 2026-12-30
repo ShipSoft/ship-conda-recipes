@@ -10,6 +10,7 @@ cargo-bundle-licenses --format yaml --output "${SRC_DIR}/THIRDPARTY.yml"
 
 cmake ${CMAKE_ARGS} -G Ninja -S . -B build \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
     -DCMAKE_INSTALL_PREFIX="${PREFIX}" \
     -DCMAKE_INSTALL_LIBDIR=lib
 
