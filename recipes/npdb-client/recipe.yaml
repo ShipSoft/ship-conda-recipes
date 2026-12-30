@@ -1,5 +1,5 @@
 context:
-  version: "0.3.0"
+  version: "0.3.4"
 
 recipe:
   name: npdb-client-split
