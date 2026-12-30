@@ -17,8 +17,10 @@ solve simply co-selects the older, mutually-compatible builds and stays
 green, hiding the fact that the channel has fallen behind conda-forge.
 
 Some pins are ours, not conda-forge's: a dependency named by a recipe's
-``variants.yaml`` is held at a value we choose, so a rebuild reproduces the
-same pin and only a lockstep bump of every ``variants.yaml`` advances it.
+``variants.yaml``, or by ``global-variants.yaml`` for a recipe the key
+reaches, is held at a value we choose, so a rebuild reproduces the same pin.
+A ``variants.yaml`` pin advances by a lockstep bump of every file that
+declares it; a global pin is only reported, and moving it is done by hand.
 Those are reported separately and never trigger a ``build.number`` bump.
 The same goes for a dependency the recipe caps in its own ``host:`` block
 (``phlex <0.5``) below the target, and for every pin of a recipe listed in
@@ -557,21 +559,17 @@ def drop_retired(
     return kept, sorted(ship.keys() - kept.keys())
 
 
-@functools.lru_cache(maxsize=None)
-def _global_pinned_deps(path: Path, mtime_ns: int) -> frozenset[str]:
-    del mtime_ns  # cache-bust key only
-    return frozenset(
-        dep
-        for key in read_global_pinned_keys(path)
-        for dep in VARIANT_RUN_NAMES.get(key, (key,))
-    )
+def global_key_reaches(recipe: Path, key: str) -> bool:
+    """Whether a ``global-variants.yaml`` key applies to this recipe's build.
 
-
-def global_pinned_deps() -> frozenset[str]:
-    """Dependency names pinned globally in ``global-variants.yaml``."""
-    if not GLOBAL_VARIANTS.is_file():
-        return frozenset()
-    return _global_pinned_deps(GLOBAL_VARIANTS, GLOBAL_VARIANTS.stat().st_mtime_ns)
+    rattler-build only substitutes a variant into a dependency listed bare
+    (``- root_base``). A recipe that names the key in ``host:`` only with a
+    version (``root_base >=6.42``, as the aegir stack does) solves it freely,
+    so a rebuild does refresh that pin. Keys the recipe doesn't name at all
+    (compilers, ``c_stdlib``) are taken to apply.
+    """
+    specs = _recipe_host_specs(recipe).get(key)
+    return not specs or any(not spec for spec in specs)
 
 
 @functools.lru_cache(maxsize=None)
@@ -582,8 +580,15 @@ def variant_pinned_deps(recipe: Path) -> frozenset[str]:
     stale in a way a rebuild fixes: the rebuild reproduces the same pin. A
     key with several values is a build matrix, not a pin, so it is left out:
     a matrix over a real dependency (e.g. ``python``) must still flag drift.
+    A global key counts only where it reaches the recipe
+    (``global_key_reaches``).
     """
-    pinned = set(global_pinned_deps())
+    pinned = {
+        dep
+        for key in read_global_pinned_keys(GLOBAL_VARIANTS)
+        if global_key_reaches(recipe, key)
+        for dep in VARIANT_RUN_NAMES.get(key, (key,))
+    }
     variants = recipe.parent / "variants.yaml"
     if variants.is_file():
         pinned.update(

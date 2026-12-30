@@ -725,6 +725,36 @@ class VariantPinTest(_TempRecipes):
         drift.bump_affected([self.row("aegir", "geant4")])
         self.assertIn("  number: 2\n", recipe.read_text())
 
+    def test_global_pin_holds_only_where_it_reaches(self):
+        # root_base is pinned globally. fairroot lists it bare, so the variant
+        # applies and a rebuild reproduces the pin. trout constrains it
+        # (root_base >=6.42), so its rebuild solves freely and refreshes it.
+        self.write_global("""
+            c_compiler_version:
+              - "15"
+            root_base:
+              - "6.42.02"
+        """)
+        fairroot = self.host("fairroot", "root_base", "root_cxx_standard")
+        trout = self.host("trout", "root_base >=6.42", "root_cxx_standard ==23")
+        self.assertIn("root_base", drift.variant_pinned_deps(fairroot))
+        self.assertNotIn("root_base", drift.variant_pinned_deps(trout))
+        # A key the recipe doesn't name (a compiler) still applies.
+        self.assertIn("c_compiler_version", drift.variant_pinned_deps(trout))
+        stale, pinned, *_ = drift.split_rows([
+            self.cf_row("fairroot", "root_base", ">=6.42.2,<6.42.3.0a0", "6.42.04"),
+            self.cf_row("trout", "root_base", ">=6.42.2,<6.42.3.0a0", "6.42.04"),
+        ])
+        self.assertEqual([r[0] for r in stale], ["trout"])
+        self.assertEqual([r[0] for r in pinned], ["fairroot"])
+
+    def test_global_pin_held_if_any_output_lists_it_bare(self):
+        # Multi-output recipes pool their host: blocks; one bare entry is
+        # enough for the variant to apply.
+        self.write_global('root_base:\n  - "6.42.02"\n')
+        recipe = self.host("mixed", "root_base >=6.42", "root_base")
+        self.assertIn("root_base", drift.variant_pinned_deps(recipe))
+
     def host(self, dirname, *specs, number=2):
         body = "".join(f"    - {s}\n" for s in specs)
         return self.write(

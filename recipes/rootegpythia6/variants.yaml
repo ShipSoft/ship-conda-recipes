@@ -1,9 +1,0 @@
-# ROOT C++-standard variant: everything that links rootegpythia6 is built
-# against the cxx23 ROOT (see "ROOT C++ standard variants" in the README).
-root_cxx_standard:
-  - "23"
-# root_base is pinned deliberately — see "ROOT C++ standard variants" in the
-# README. fairship and genie put rootegpythia6 in host: and pin root_base
-# themselves, so this has to move in lockstep with theirs.
-root_base:
-  - "6.42.02"
