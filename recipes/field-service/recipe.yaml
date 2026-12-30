@@ -27,9 +27,13 @@ outputs:
   - staging:
       name: field-service-build
     build:
+      # No C++ modules here. With Ninja, CMake scans C++20 and later sources
+      # for them by default, and on macOS that needs clang-scan-deps, which
+      # the build environment doesn't have.
       script: |
         cmake ${CMAKE_ARGS} -G Ninja -S ${SRC_DIR} -B build \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
             -DCMAKE_CXX_STANDARD=${{ cxx_standard }} \
             -DCMAKE_INSTALL_LIBDIR=lib \
             -DBUILD_G4_ADAPTER=ON \
