@@ -7,7 +7,7 @@ recipe:
 
 source:
   url: https://github.com/GENIE-MC/Generator/archive/refs/tags/R-${{ version | replace(".", "_") }}.tar.gz
-  sha256: 5770346d888bbac7a80872e7aa01953437ab867e335e39cc7412c9b83a0b4e2a
+  sha256: 9f3a4e5692f564b56396e401001848042b6552a270c9454cf42441244628d01e
   patches:
     # Make.include compares the macOS major and minor versions separately,
     # so macOS 11+ fails the ">= 10.9" check and gets -stdlib=libstdc++.
@@ -17,7 +17,7 @@ source:
 # Governs the genie output. genie-data sets its own number, so a rebuild of
 # genie (e.g. a channel-drift bump here) does not re-upload the data tables.
 build:
-  number: 12
+  number: 0
 
 outputs:
   - package:
