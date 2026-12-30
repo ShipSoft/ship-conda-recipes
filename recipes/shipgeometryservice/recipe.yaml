@@ -26,6 +26,7 @@ outputs:
       script: |
         cmake ${CMAKE_ARGS} -G Ninja -S ${SRC_DIR} -B build \
             -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
             -DCMAKE_INSTALL_LIBDIR=lib \
             -DBUILD_G4=ON \
             -DBUILD_TESTING=OFF

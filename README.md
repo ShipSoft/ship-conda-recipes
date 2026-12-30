@@ -206,6 +206,10 @@ they are listed under `files:` (`lib/lib*.so`).
 - **Ninja generator**: CMake recipes build with `-G Ninja` and depend on
   `ninja` instead of `make` (only non-CMake builds like `genie` and `photospp`,
   plus the temporary `recipes/phlex` conda-forge override, keep `make`).
+  They also pass `-DCMAKE_CXX_SCAN_FOR_MODULES=OFF`. With Ninja, CMake scans
+  C++20 and later sources for modules by default, and on macOS that needs
+  `clang-scan-deps`, which the build environment doesn't have. None of the
+  packages use modules.
 - **Overlinking (`build.dynamic_linking.overlinking_behavior: error`)**:
   enabled on standalone library recipes (`pythia6`, `rootegpythia6`, `genfit`,
   `geant3`, `shipdatamodel`, `shipgeometry`, `shannon`, `npdb-client` —

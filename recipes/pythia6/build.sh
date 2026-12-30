@@ -3,6 +3,7 @@ set -euxo pipefail
 mkdir -p build && cd build
 cmake ${CMAKE_ARGS} -G Ninja ${SRC_DIR} \
     -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_CXX_SCAN_FOR_MODULES=OFF \
     -DCMAKE_INSTALL_LIBDIR=lib \
     -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 cmake --build . -j${CPU_COUNT}
