@@ -34,7 +34,6 @@
       "packageNameTemplate": "GENIE-MC/Generator",
       "datasourceTemplate": "github-tags",
       "currentValueTemplate": "R-{{{major}}}_{{{minor}}}_{{{patch}}}",
-      "versioningTemplate": "regex:^R-(?<major>\\d+)_(?<minor>\\d+)_(?<patch>\\d+)$",
       "autoReplaceStringTemplate": "version: \"{{{replace '_' '.' (replace '^R-' '' newValue)}}}\""
     }
   ],
@@ -56,6 +55,12 @@
       "matchPackageNames": ["GENIE-MC/Generator"],
       "matchCurrentValue": "/^\\d/",
       "enabled": false
+    },
+    {
+      "description": "GENIE tags look like R-3_08_00. This has to be a package rule: the org preset sets loose versioning for every custom.regex dependency, which overrides a manager's versioningTemplate",
+      "matchManagers": ["custom.regex"],
+      "matchDepNames": ["genie"],
+      "versioning": "regex:^R-(?<major>\\d+)_(?<minor>\\d+)_(?<patch>\\d+)$"
     }
   ]
 }
