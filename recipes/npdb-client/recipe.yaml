@@ -7,7 +7,7 @@ recipe:
 
 source:
   url: https://gitlab.cern.ch/ship/computing/npdb/-/archive/${{ version }}/npdb-${{ version }}.tar.gz
-  sha256: b814bca8a456f5e1a0ddac5904a992c6e14f873a6e7181816c179adddce61bd9
+  sha256: fbd0460faf0a05490150bc86ceafae1c9da0048017d746b960a22630319b5525
   patches:
     - narrow-workspace.patch
     # Build python-npdb-client against PEP 384 Limited API (abi3-py311) so one
@@ -15,7 +15,7 @@ source:
     - enable-abi3.patch
 
 build:
-  number: 2
+  number: 0
   # linux-64 only: not part of the arm64 port (see "Platforms" in the README).
   skip:
     - target_platform != "linux-64"
