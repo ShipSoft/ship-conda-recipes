@@ -60,10 +60,9 @@ requirements:
     - fmt
     - mp-units
     - ms-gsl
-    # GeoModel consumers need both in host — see "Known upstream
-    # workarounds" in the README for the remove-when conditions.
+    # GeoModel consumers need it in host — see "Known upstream
+    # workarounds" in the README for the remove-when condition.
     - eigen-abi-devel
-    - nlohmann_json
   run:
     # acts-core has no run_exports (and makes no ABI promise across releases);
     # pin the exact version built against, matching fairship.
