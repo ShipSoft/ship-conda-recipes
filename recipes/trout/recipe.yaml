@@ -64,9 +64,11 @@ requirements:
     # workarounds" in the README for the remove-when condition.
     - eigen-abi-devel
   run:
-    # acts-core has no run_exports (and makes no ABI promise across releases);
-    # pin the exact version built against, matching fairship.
+    # acts-core and acts-plugin-geomodel have no run_exports (and make no ABI
+    # promise across releases); pin the exact versions built against, matching
+    # fairship.
     - ${{ pin_compatible('acts-core', upper_bound='x.x.x') }}
+    - ${{ pin_compatible('acts-plugin-geomodel', upper_bound='x.x.x') }}
   run_exports:
     - ${{ pin_subpackage('trout', upper_bound='x.x') }}
 
